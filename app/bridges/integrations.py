@@ -72,39 +72,34 @@ def send_email(to: str, subject: str, html: str) -> None:
 
 # ---------------- Apify: Google Maps scraper ----------------
 def apify_google_maps(query: str, max_places: int = None) -> list:
-    if not config.APIFY_TOKEN:
-        raise RuntimeError("APIFY_TOKEN not configured")
-    url = (f"https://api.apify.com/v2/acts/{config.APIFY_ACTOR}/run-sync-get-dataset-items"
-           f"?token={config.APIFY_TOKEN}&timeout=240")
-    body = {
-        "searchStringsArray": [query],
-        "maxCrawledPlacesPerSearch": max_places or config.APIFY_MAX_PLACES,
-        "language": "en",
-        "skipClosedPlaces": True,
-        "scrapePlaceDetailPage": False,
-    }
-    r = requests.post(url, json=body, timeout=300)
-    if r.status_code >= 400:
-        raise RuntimeError(f"Apify HTTP {r.status_code}: {r.text[:200]}")
-    items = r.json()
-    if not isinstance(items, list):
-        raise RuntimeError(f"Apify unexpected response: {str(items)[:200]}")
-    return items
+    return _apify_run(config.APIFY_ACTOR, {
+        "searchStringsArray": [query], "maxCrawledPlacesPerSearch": max_places or config.APIFY_MAX_PLACES,
+        "language": "en", "skipClosedPlaces": True, "scrapePlaceDetailPage": False})
 
 
 # ---------------- Apify: Instagram search (social-media leads + hashtags) ----------------
-def _apify_run(actor: str, body: dict, timeout=300) -> list:
+def _apify_run(actor: str, body: dict, max_wait=600) -> list:
+    """Start an Apify actor run, poll until it finishes (or times out) and return the dataset items.
+    Partial results from a timed-out run are still returned."""
+    import time
     if not config.APIFY_TOKEN:
         raise RuntimeError("APIFY_TOKEN not configured")
-    url = (f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items"
-           f"?token={config.APIFY_TOKEN}&timeout=240")
-    r = requests.post(url, json=body, timeout=timeout)
+    base = "https://api.apify.com/v2"
+    r = requests.post(f"{base}/acts/{actor}/runs?token={config.APIFY_TOKEN}&timeout={max_wait}", json=body, timeout=60)
     if r.status_code >= 400:
-        raise RuntimeError(f"Apify HTTP {r.status_code}: {r.text[:200]}")
-    items = r.json()
-    if not isinstance(items, list):
-        raise RuntimeError(f"Apify unexpected response: {str(items)[:200]}")
-    return [i for i in items if isinstance(i, dict) and not i.get("error")]
+        raise RuntimeError(f"Apify start HTTP {r.status_code}: {r.text[:200]}")
+    run = r.json()["data"]
+    run_id, dataset = run["id"], run["defaultDatasetId"]
+    status = run.get("status")
+    deadline = time.time() + max_wait + 60
+    while status in ("READY", "RUNNING") and time.time() < deadline:
+        time.sleep(10)
+        status = requests.get(f"{base}/actor-runs/{run_id}?token={config.APIFY_TOKEN}", timeout=30).json()["data"]["status"]
+    items = requests.get(f"{base}/datasets/{dataset}/items?token={config.APIFY_TOKEN}&clean=true", timeout=60).json()
+    items = [i for i in items if isinstance(i, dict) and not i.get("error")] if isinstance(items, list) else []
+    if not items and status not in ("SUCCEEDED",):
+        raise RuntimeError(f"Apify run {run_id} ended with status {status} and no results")
+    return items
 
 
 def apify_instagram_users(keyword: str, limit: int = None) -> list:
