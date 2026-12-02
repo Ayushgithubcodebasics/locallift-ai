@@ -52,6 +52,8 @@ LEAD_QUERIES = [q.strip() for q in env(
     "beauty salons in Riga Latvia;fitness studios in Riga Latvia;florists in Riga Latvia",
 ).split(";") if q.strip()]
 
+# Lead source: "maps" (Google Maps businesses, default) or "instagram" (Instagram business accounts)
+LEAD_SOURCE = env("LEAD_SOURCE", "maps").lower()
 # Instagram lead generation (Apify instagram-search-scraper)
 APIFY_IG_ACTOR = env("APIFY_IG_ACTOR", "apify~instagram-search-scraper")
 IG_SEARCH_LIMIT = int(env("IG_SEARCH_LIMIT", "8"))
@@ -82,5 +84,6 @@ def integration_status() -> dict:
         "OpenJarvis": bool(JARVIS_BASE_URL),
         "Apify (Instagram + Google Maps)": bool(APIFY_TOKEN),
         "Proposal sending mode": PROPOSAL_MODE,
+        "Lead source": "Google Maps" if LEAD_SOURCE == "maps" else "Instagram",
         "Telegram": bool(TELEGRAM_BOT_TOKEN),
     }

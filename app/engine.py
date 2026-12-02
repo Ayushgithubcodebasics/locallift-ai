@@ -64,8 +64,8 @@ def ensure_daily_plan(db):
 
 def flag_stalled(db):
     from datetime import timedelta
-    for t in db.query(Task).filter(Task.status == "In Progress", Task.started_at < utcnow() - timedelta(minutes=20)).all():
-        t.status, t.blocked_reason = "Blocked", "Stalled: no progress for 20+ minutes (flagged by Atlas audit)."
+    for t in db.query(Task).filter(Task.status == "In Progress", Task.started_at < utcnow() - timedelta(minutes=45)).all():
+        t.status, t.blocked_reason = "Blocked", "Stalled: no progress for 45+ minutes (flagged by Atlas audit)."
         t.sheet_synced = False
         db.commit()
         ix.sheet_upsert_async(t.id)

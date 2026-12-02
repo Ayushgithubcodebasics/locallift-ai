@@ -146,6 +146,32 @@ def _save_ig_lead(db, it, keyword, location, region, task):
     return lead
 
 
+def _save_maps_lead(db, it, keyword, location, region, task):
+    name = (it.get("title") or "").strip()
+    if not name:
+        return None
+    socials = " ".join(str(v) for k, v in it.items() if isinstance(v, (str, list)) and "instagram" in str(v).lower())
+    m = re.search(r"instagram\.com/([\w.]+)", socials)
+    handle = m.group(1) if m else re.sub(r"[^a-z0-9]", "", name.lower())[:30]
+    if db.query(SalesLead).filter(SalesLead.handle == handle).first():
+        return None
+    lead = SalesLead(platform="Instagram" if m else "Google Maps", handle=handle,
+                     profile_url=f"https://www.instagram.com/{handle}/" if m else (it.get("url") or ""),
+                     name=name[:290], company=name[:290], account_type="Business",
+                     industry=(it.get("categoryName") or keyword.rsplit(" ", 1)[0]).title()[:110],
+                     followers=None, posts_count=None, bio=(it.get("address") or "")[:500],
+                     website=(it.get("website") or "")[:390], phone=(it.get("phone") or "")[:70], location=location,
+                     region=region, source=f"Google Maps via Apify: '{keyword}' (rating {it.get('totalScore')}, "
+                                           f"{it.get('reviewsCount')} reviews)", task_id=task.id,
+                     raw_json=json.dumps({"google_rating": it.get("totalScore"), "google_reviews": it.get("reviewsCount"),
+                                          "address": it.get("address"), "maps_url": it.get("url"),
+                                          "latestPosts": [], "posting_dates": []}))
+    db.add(lead)
+    db.commit()
+    ix.sheet_lead_upsert_async(lead.id)
+    return lead
+
+
 def scout(db, task):
     searches = []
     m = re.search(r"query\s*:\s*(.+)", task.description or "", re.I)
@@ -158,25 +184,47 @@ def scout(db, task):
         searches = [(f"{niche} {config.LOCAL_CITY}", config.LOCAL_CITY, "Local"),
                     (f"{niche} {today_intl_city()}", today_intl_city(), "International")]
     else:
-        q = re.sub(r"(?i)\b(find|get|search|leads?|for|accounts?|instagram|on|new|some|\d+)\b", " ", task.title).strip()
+        q = re.sub(r"(?i)\b(find|get|search|leads?|for|accounts?|instagram|on|new|some|in|the|\d+)\b", " ", task.title).strip()
         q = re.sub(r"\s+", " ", q) or today_niche() + " " + config.LOCAL_CITY
         region = "Local" if config.LOCAL_CITY.lower() in q.lower() else "International"
         searches.append((q, q, region))
     out, total_found, errors = [], 0, []
-    for keyword, location, region in searches:
-        try:
-            items = ix.apify_instagram_users(keyword)
-        except Exception as e:
-            errors.append(f"'{keyword}': {e}")
-            continue
+
+    def from_maps(keyword, location, region):
+        nonlocal total_found
+        items = ix.apify_google_maps(keyword)
+        total_found += len(items)
+        for it in items:
+            lead = _save_maps_lead(db, it, keyword, location, region, task)
+            if lead:
+                out.append(f"{lead.company} ({lead.industry}, {lead.phone or 'no phone'}, "
+                           f"{lead.website or 'no website'}, {region})")
+        return items
+
+    def from_instagram(keyword, location, region):
+        nonlocal total_found
+        items = ix.apify_instagram_users(keyword)
         total_found += len(items)
         for it in items:
             lead = _save_ig_lead(db, it, keyword, location, region, task)
             if lead:
                 out.append(f"@{lead.handle} ({lead.company}, {lead.followers or '?'} followers, {region})")
+        return items
+
+    order = [from_maps, from_instagram] if config.LEAD_SOURCE == "maps" else [from_instagram, from_maps]
+    for keyword, location, region in searches:
+        for i, source in enumerate(order):
+            try:
+                if source(keyword, location, region):
+                    break  # got results from the primary source
+            except Exception as e:
+                errors.append(f"{'Google Maps' if source is from_maps else 'Instagram'} '{keyword}': {str(e)[:150]}")
+            if i == 0 and config.LEAD_SOURCE == "maps":
+                break  # Maps primary: don't spend Apify credit on the slow Instagram fallback
     if not out and errors and total_found == 0:
-        raise Blocked("Instagram lead search failed: " + "; ".join(errors))
-    return (f"Searched Instagram for {', '.join(repr(s[0]) for s in searches)}: {total_found} accounts scanned, "
+        raise Blocked("Lead search failed: " + "; ".join(errors))
+    src = "Google Maps" if config.LEAD_SOURCE == "maps" else "Instagram"
+    return (f"Searched {src} for {', '.join(repr(s[0]) for s in searches)}: {total_found} businesses scanned, "
             f"{len(out)} new leads logged.\n" + "\n".join(out[:20])
             + (("\nWarnings: " + "; ".join(errors)) if errors else "")), f"{config.PUBLIC_BASE_URL}/boss/pipeline"
 
@@ -389,10 +437,12 @@ def research_lead(db, lead, task, use_council=False):
                if posts else None}
     tr = latest_trend(db, lead.industry) or latest_trend(db, today_niche())
     facts = (f"Account: @{lead.handle} — {lead.company} ({lead.account_type}, {lead.industry}, {lead.region}: {lead.location})\n"
-             f"Bio: {lead.bio}\nWebsite: {lead.website or 'none'}\nMeasured metrics: {json.dumps(metrics)}\n"
+             f"Bio/address: {lead.bio}\nWebsite: {lead.website or 'none'}\nPhone: {lead.phone or 'none'}\n"
+             f"Google rating: {raw.get('google_rating')} ({raw.get('google_reviews')} reviews)\n"
+             f"Measured Instagram metrics (empty if found on Google Maps): {json.dumps(metrics)}\n"
              f"Recent captions: {[p.get('caption', '')[:120] for p in posts[:5]]}\n{trend_text(tr)}")
     try:
-        audit = llm.ask_json(system_prompt("closer"), facts + "\n\nAudit this social-media account. "
+        audit = llm.ask_json(system_prompt("closer"), facts + "\n\nAudit this business's online and social-media presence (if Instagram data is missing, treat having no active Instagram as a gap). "
                              'JSON: {"summary":"2 sentences","strengths":["..."],"gaps":["..."],'
                              '"opportunities":["3 concrete things we would do"],"fit":"high|medium|low"}', max_tokens=900)
     except Exception as e:
