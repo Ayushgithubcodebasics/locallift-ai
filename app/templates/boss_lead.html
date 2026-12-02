@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% block title %}@{{ l.handle }}{% endblock %}
+{% block content %}
+<a href="/boss/pipeline" class="text-sm text-indigo-700">← Sales Pipeline</a>
+<div class="bg-white rounded-xl shadow-sm p-6 mt-3">
+  <div class="flex flex-wrap justify-between gap-3">
+    <div><div class="text-xs text-slate-400 font-mono">L-{{ '%04d'|format(l.id) }} · {{ l.platform }} · found {{ fmt(l.created_at) }} by 🔎 Scout</div>
+      <h1 class="text-2xl font-bold">{{ l.company }} <a class="text-indigo-600 text-lg" target="_blank" href="{{ l.profile_url }}">@{{ l.handle }} ↗</a></h1>
+      <div class="text-sm text-slate-500">{{ l.account_type }} · {{ l.industry }} · {{ l.region }} ({{ l.location }}){{ ' · verified' if l.verified }}</div></div>
+    <div class="text-right"><span class="badge st-{{ l.stage|replace(' ','') }} text-base">{{ l.stage }}</span><div class="text-sm mt-1">Fit score <b>{{ l.score }}</b>/100</div></div>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mt-4 text-sm">
+    {% for k, v in [("Followers", l.followers), ("Following", l.following), ("Posts", l.posts_count),
+                    ("Engagement", ('%.2f'|format(l.engagement_rate) ~ '%') if l.engagement_rate is not none else '—'),
+                    ("Avg likes", ('%.0f'|format(l.avg_likes)) if l.avg_likes else '—'), ("Last post", fmt(l.last_post_at) or '—')] %}
+    <div class="bg-slate-50 rounded p-2"><div class="text-xs text-slate-500">{{ k }}</div><b>{{ v if v is not none else '—' }}</b></div>{% endfor %}
+  </div>
+  <div class="text-sm mt-3"><b>Bio:</b> {{ l.bio or '—' }}</div>
+  <div class="text-sm mt-1"><b>Website:</b> {{ l.website or '—' }} · <b>Email:</b> {{ l.email or '—' }} · <b>Source:</b> {{ l.source }}</div>
+  <form method="post" action="/boss/leads/{{ l.id }}/action" class="flex flex-wrap gap-2 mt-4 text-sm">
+    <button name="action" value="research" class="border rounded px-3 py-1">🤝 Research & prepare proposal now</button>
+    <button name="action" value="send" class="border rounded px-3 py-1">🧭 PM: send ready proposal</button>
+    <button name="action" value="yes" class="border rounded px-3 py-1 text-green-700">Record YES (phone/DM)</button>
+    <button name="action" value="no" class="border rounded px-3 py-1 text-red-700">Record NO</button>
+  </form>
+</div>
+
+{% if research %}{% set a = research.audit %}
+<div class="bg-white rounded-xl shadow-sm p-6 mt-4">
+  <h2 class="font-semibold mb-2">🤝 Closer's social-media research</h2>
+  <p class="text-sm mb-3">{{ a.summary }}</p>
+  <div class="grid md:grid-cols-3 gap-4 text-sm">
+    {% for t, key in [("✅ Strengths","strengths"),("⚠️ Gaps","gaps"),("🚀 What we will do","opportunities")] %}
+    <div><b>{{ t }}</b><ul class="list-disc ml-5">{% for x in a.get(key, []) %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endfor %}
+  </div>
+  <div class="text-xs text-slate-500 mt-3">Measured: {{ research.metrics }}</div>
+</div>{% endif %}
+
+{% for p in props %}
+<div class="bg-white rounded-xl shadow-sm p-6 mt-4">
+  <div class="flex flex-wrap justify-between gap-2"><h2 class="font-semibold">📄 Proposal #{{ p.id }} — {{ p.title }}</h2>
+    <div class="text-sm">Status <b>{{ p.status }}</b>{% if p.sent_at %} · sent {{ fmt(p.sent_at) }} by {{ p.sent_by }} to {{ p.sent_to }}{{ ' (DEMO)' if p.demo }}{% endif %}{% if p.viewed_at %} · viewed {{ fmt(p.viewed_at) }}{% endif %}</div></div>
+  {% if p.status in ('Accepted','Declined') %}<div class="mt-2 p-3 rounded {{ 'bg-green-50 text-green-800' if p.status=='Accepted' else 'bg-red-50 text-red-800' }}">
+    Client said <b>{{ 'YES ✅' if p.status=='Accepted' else 'NO ❌' }}</b> on {{ fmt(p.responded_at) }}{% if p.response_note %} — “{{ p.response_note }}”{% endif %}</div>{% endif %}
+  <pre class="text-sm mt-3 bg-slate-50 p-3 rounded">{{ p.body }}</pre>
+  <a href="/p/{{ p.token }}" target="_blank" class="inline-block mt-2 text-indigo-700 underline text-sm">Open the client's proposal page (with YES / NO buttons) ↗</a>
+</div>{% endfor %}
+
+{% if samples %}<div class="bg-white rounded-xl shadow-sm p-6 mt-4"><h2 class="font-semibold mb-3">🎨 Samples made for this prospect</h2>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">{% for d in samples %}
+  <a href="/content/{{ d.id }}" target="_blank" class="border rounded-lg p-2 block hover:ring-2 ring-indigo-200">
+    {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded">{% else %}<div class="h-32 flex items-center justify-center text-4xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
+    <div class="text-xs mt-1">{{ d.kind }} · {{ BY_KEY[d.agent].name if d.agent in BY_KEY else d.agent }} · {{ d.title }}</div></a>{% endfor %}
+</div></div>{% endif %}
+{% if client %}<div class="bg-green-50 rounded-xl p-4 mt-4 text-sm">🎉 Onboarded as client <a class="underline" href="/boss/clients">{{ client.company }}</a> · portal login {{ client.email }}</div>{% endif %}
+{% endblock %}

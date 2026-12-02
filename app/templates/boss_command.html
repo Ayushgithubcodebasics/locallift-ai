@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Command Center{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">🎯 Command Center</h1>
+<p class="text-slate-500 text-sm mb-6">Tell your team what to make and for whom. The content team creates it; for clients 🛟 Haven delivers it to their portal and emails them automatically.</p>
+{% if done %}<div class="bg-green-50 text-green-800 p-3 rounded mb-4 text-sm">✅ Sent to the team — watch it on the <a class="underline" href="/boss/board">Live Task Board</a>.</div>{% endif %}
+<div class="grid lg:grid-cols-2 gap-6">
+<form method="post" action="/boss/command" class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+  <label class="block text-sm font-medium">For whom?
+    <select name="target" class="mt-1 w-full border rounded-lg px-3 py-2">
+      <optgroup label="Clients">{% for c in clients %}<option value="c{{ c.id }}">{{ c.company }} ({{ c.industry }})</option>{% endfor %}</optgroup>
+      <optgroup label="Prospects (free samples to win them)">{% for l in prospects %}<option value="l{{ l.id }}">@{{ l.handle }} — {{ l.company }} ({{ l.stage }})</option>{% endfor %}</optgroup>
+      <option value="agency">LocalLift AI (our own marketing)</option>
+    </select></label>
+  <label class="block text-sm font-medium">Brief
+    <textarea name="brief" rows="4" class="mt-1 w-full border rounded-lg px-3 py-2" placeholder="e.g. Christmas menu launch, warm cosy style, promote the new pistachio latte"></textarea></label>
+  <div class="grid grid-cols-3 gap-3 text-sm">
+    <label>✍️ Posts (Quill)<input type="number" name="posts" min="0" max="5" value="1" class="mt-1 w-full border rounded px-2 py-1"></label>
+    <label>🎨 Graphics (Pixel)<input type="number" name="graphics" min="0" max="5" value="1" class="mt-1 w-full border rounded px-2 py-1"></label>
+    <label>🎬 Videos (Reel)<input type="number" name="videos" min="0" max="3" value="1" class="mt-1 w-full border rounded px-2 py-1"></label>
+  </div>
+  <label class="text-sm flex gap-2 items-center"><input type="checkbox" name="trend" value="1" checked> 📈 Nova researches the latest industry trends first</label>
+  <button class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-6 py-2 font-semibold">🚀 Make it & send</button>
+</form>
+<div class="space-y-4">
+  <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
+    <h2 class="font-semibold mb-2">New client?</h2>
+    <p>Add them on the <a class="underline text-indigo-700" href="/boss/clients">Clients</a> page — they get a portal login and the welcome pack starts automatically.</p>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
+    <h2 class="font-semibold mb-2">Or just tell Atlas in chat</h2>
+    <p class="text-slate-600">"Make 2 graphics and a reel for Café Riga about their new brunch menu" — <a class="underline text-indigo-700" href="/boss/chat">open chat</a>.</p>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
+    <h2 class="font-semibold mb-2">Policy</h2>
+    <p class="text-slate-600">🔒 We never take a client's social-media login. Everything is delivered as ready-to-post content in their portal.</p>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Content Studio{% endblock %}
+{% block content %}
+<div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+  <div><h1 class="text-2xl font-bold">🎨 Content Studio</h1>
+  <p class="text-slate-500 text-sm">Everything ✍️ Quill, 🎨 Pixel and 🎬 Reel made — today: {{ stats.post }} posts · {{ stats.graphic }} graphics · {{ stats.video }} videos · {{ stats.delivered }} delivered</p></div>
+  <div class="flex gap-2 text-sm">
+    {% for k, t in [("", "All"), ("post","✍️ Posts"), ("graphic","🎨 Graphics"), ("video","🎬 Videos")] %}
+    <a href="/boss/content{{ '?kind=' ~ k if k }}" class="px-3 py-2 rounded border {{ 'bg-indigo-600 text-white' if kind==k else 'bg-white' }}">{{ t }}</a>{% endfor %}
+    <a class="bg-white border rounded px-3 py-2" href="/boss/reports/export.csv?kind=content">⬇ CSV</a>
+  </div>
+</div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+{% for d in items %}{% set c = clients.get(d.client_id) %}{% set l = leads.get(d.lead_id) %}
+  <a href="/content/{{ d.id }}" target="_blank" class="bg-white rounded-xl shadow-sm p-3 block hover:ring-2 ring-indigo-300">
+    {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded-lg" loading="lazy">
+    {% elif d.kind=='video' %}{% set sp = d.spec_json|loads %}<div class="aspect-[9/16] max-h-64 mx-auto rounded-lg flex flex-col items-center justify-center text-white text-center p-4" style="background:linear-gradient(160deg,{{ (sp.scenes or [{}])[0].bg_from or '#111827' }},{{ (sp.scenes or [{}])[0].bg_to or '#4f46e5' }})"><div class="text-4xl">🎬</div><div class="font-bold mt-2">{{ sp.hook or d.title }}</div><div class="text-xs opacity-75 mt-1">▶ {{ (sp.scenes or [])|length }} scenes</div></div>
+    {% else %}<div class="bg-slate-50 rounded-lg p-3 text-sm h-48 overflow-hidden whitespace-pre-line">{{ d.body[:330] }}</div>{% endif %}
+    <div class="mt-2 text-sm font-medium">{{ d.title }}</div>
+    <div class="text-xs text-slate-500">{{ BY_KEY[d.agent].emoji if d.agent in BY_KEY }} {{ BY_KEY[d.agent].name if d.agent in BY_KEY else d.agent }} · {{ d.kind }} · {{ fmt(d.created_at) }}</div>
+    <div class="text-xs mt-1">For: <b>{{ c.company if c else ('prospect @' ~ l.handle if l else 'LocalLift AI') }}</b> · <span class="badge {{ 's-Completed' if d.status in ('Delivered','Approved') else ('s-Blocked' if d.status=='Changes requested' else 's-Queued') }}">{{ d.status }}</span></div>
+  </a>
+{% else %}<div class="text-slate-400">No content yet.</div>{% endfor %}
+</div>
+{% endblock %}

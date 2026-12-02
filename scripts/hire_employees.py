@@ -16,16 +16,17 @@ sys.path.insert(0, str(ROOT))
 from app.team import TEAM  # noqa: E402
 
 ROUTINES = {
-    "atlas": [("plan", "Every day, first heartbeat", "Create the daily plan: one routine task per employee."),
-              ("daily-email", f"Every day after 08:00 Europe/Riga", "Email the Boss the daily status bulletin."),
-              ("delegate", "On Boss goal", "Break a Boss goal into sub-tasks for the right employees.")],
-    "scout": [("leads", "Daily", "Run the Apify Google Maps scraper for today's query and store new leads.")],
-    "closer": [("qualify", "Daily, after Scout", "Score new leads and write outreach drafts (council for the top lead).")],
-    "quill": [("posts", "Daily", "Write 1 LinkedIn + 1 Telegram post with the LLM Council.")],
-    "sentinel": [("audit", "Daily, after Quill", "QA drafts, flag stalled/overdue tasks, reconcile the Google Sheet.")],
-    "echo": [("publish", "Daily, after Sentinel", "Publish approved posts to Telegram and the blog.")],
-    "haven": [("inbox", "Daily + on every new contact form", "Triage tickets, reply via council, escalate risky ones.")],
-    "lens": [("report", "Daily, last", "Compute KPIs and write the daily report with insights.")],
+    "atlas": [("plan", "Every day, first heartbeat", "Create the daily plan: routines for every employee and every active client."),
+              ("send", "Daily, after Closer", "Review proposals prepared by Closer and send them (counts as 'proposals sent by PM')."),
+              ("kickoff", "When a client says YES", "Start production for the new client: trend report, posts, graphics, reel."),
+              ("daily-email", "Every day after 08:00 Europe/Riga", "Email the Boss the daily status bulletin.")],
+    "scout": [("leads", "Daily", "Search Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead.")],
+    "closer": [("research", "Daily, after Scout", "Score new leads, audit their social media, get a sample graphic from Pixel, write the proposal.")],
+    "nova": [("trends", "Daily", "Trend report for today's niche and every active client's industry (Instagram hashtags + LLM).")],
+    "quill": [("posts", "Daily per active client + samples for the hottest prospect", "Ready-to-post captions (LLM Council picks the best).")],
+    "pixel": [("graphics", "Daily per active client + one sample per proposal", "On-trend 1080x1080 graphics (SVG).")],
+    "reel": [("reels", "Mon/Wed/Fri per active client + samples for prospects", "Animated 9:16 reel + shot list + voice-over + caption.")],
+    "haven": [("inbox", "Daily + instantly when a client says YES or writes", "Onboard YES clients (portal login), deliver content, answer messages.")],
 }
 
 for e in TEAM:
@@ -41,8 +42,7 @@ for e in TEAM:
     (d / "SCHEDULE.md").write_text(sched, encoding="utf-8")
     (d / "RELEASES.md").write_text(
         "# Released channels\n\nChannels this employee may act on without a Boss click.\n\n"
-        + {"echo": "- telegram: LocalLift News channel\n- blog: agency blog\n",
-           "haven": "- email-reply: reply to customers who wrote to us via the contact form\n",
+        + {"haven": "- email: client portal logins, delivery notifications, replies to client messages\n",
            "atlas": "- email-boss: daily bulletin to the Boss\n- sheet: Google Sheet ledger\n"}.get(
             e["key"], "- (none — outputs wait for Boss approval)\n"), encoding="utf-8")
     for r, w, x in ROUTINES[e["key"]]:
@@ -59,7 +59,8 @@ for e in TEAM:
         "reports_to": e["reports_to"], "hands_to": e["hands_to"],
         "routines": [{"id": r, "when": w, "skill": f"routines/{r}/SKILL.md"} for r, w, _ in ROUTINES[e["key"]]],
         "tools": e["tools"], "kpis": e["kpis"],
-        "released_channels": {"echo": ["telegram", "blog"], "haven": ["email-reply"], "atlas": ["email-boss", "sheet"]}.get(e["key"], []),
+        "released_channels": {"haven": ["email-client"], "atlas": ["email-proposals", "email-boss", "sheet"]}.get(e["key"], []),
+        "never": ["ask for or use client social-media passwords", "post on a client's account"],
         "ledger": "Google Sheet via Apps Script (APPS_SCRIPT_URL)",
     }
     (d / ".installed.json").write_text(json.dumps(installed, indent=2), encoding="utf-8")

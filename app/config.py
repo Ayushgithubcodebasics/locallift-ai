@@ -52,6 +52,20 @@ LEAD_QUERIES = [q.strip() for q in env(
     "beauty salons in Riga Latvia;fitness studios in Riga Latvia;florists in Riga Latvia",
 ).split(";") if q.strip()]
 
+# Instagram lead generation (Apify instagram-search-scraper)
+APIFY_IG_ACTOR = env("APIFY_IG_ACTOR", "apify~instagram-search-scraper")
+IG_SEARCH_LIMIT = int(env("IG_SEARCH_LIMIT", "8"))
+LEAD_NICHES = [q.strip() for q in env(
+    "LEAD_NICHES", "coffee shop;cafe;bakery;hair salon;beauty salon;dental clinic;fitness studio;florist;restaurant").split(";") if q.strip()]
+LOCAL_CITY = env("LOCAL_CITY", "Riga")
+INTERNATIONAL_CITIES = [q.strip() for q in env(
+    "INTERNATIONAL_CITIES", "London;Dublin;Berlin;Stockholm;Amsterdam;Dubai").split(";") if q.strip()]
+
+# Proposals: "demo" = proposal emails go to BOSS_EMAIL (marked DEMO) so no unsolicited email is sent;
+# "live" = sent to the lead's public business email when one exists (otherwise still demo).
+PROPOSAL_MODE = env("PROPOSAL_MODE", "demo")
+LEADS_PER_RESEARCH = int(env("LEADS_PER_RESEARCH", "3"))
+
 # --- Telegram (publishing channel) ---
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHANNEL = env("TELEGRAM_CHANNEL", "@locallift_news")
@@ -66,6 +80,7 @@ def integration_status() -> dict:
         "OpenRouter": bool(OPENROUTER_API_KEY),
         "Groq": bool(GROQ_API_KEY),
         "OpenJarvis": bool(JARVIS_BASE_URL),
-        "Apify": bool(APIFY_TOKEN),
+        "Apify (Instagram + Google Maps)": bool(APIFY_TOKEN),
+        "Proposal sending mode": PROPOSAL_MODE,
         "Telegram": bool(TELEGRAM_BOT_TOKEN),
     }

@@ -2,4 +2,4 @@
 
 | Routine | When | What |
 |---|---|---|
-| inbox | Daily + on every new contact form | Triage tickets, reply via council, escalate risky ones. |
+| inbox | Daily + instantly when a client says YES or writes | Onboard YES clients (portal login), deliver content, answer messages. |

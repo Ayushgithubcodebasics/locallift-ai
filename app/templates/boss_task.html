@@ -30,6 +30,11 @@
   {% if t.output_link %}<a href="{{ t.output_link }}" target="_blank" class="text-indigo-700 underline text-sm">{{ t.output_link }}</a>{% endif %}
   <pre class="text-sm mt-2">{{ t.output }}</pre>
 </div>{% endif %}
+{% if client %}<div class="bg-emerald-50 rounded-xl p-4 mt-4 text-sm">🤝 For client <b>{{ client.company }}</b> ({{ client.industry }})</div>{% endif %}
+{% if made %}<div class="bg-white rounded-xl shadow-sm p-6 mt-4"><h2 class="font-semibold mb-3">🎨 Content made by this task</h2>
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">{% for d in made %}<a href="/content/{{ d.id }}" target="_blank" class="border rounded-lg p-2 block hover:ring-2 ring-indigo-200">
+{% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded">{% else %}<div class="h-28 flex items-center justify-center text-4xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
+<div class="text-xs mt-1">{{ d.kind }} · {{ d.title }} · {{ d.status }}</div></a>{% endfor %}</div></div>{% endif %}
 {% if children %}
 <div class="bg-white rounded-xl shadow-sm p-6 mt-4"><h2 class="font-semibold mb-2">🔗 Sub-tasks / follow-ups</h2>
 {% for c in children %}<div class="text-sm"><a class="underline text-indigo-700" href="/boss/tasks/{{ c.id }}">{{ c.code }}</a> {{ BY_KEY[c.agent].name }} — {{ c.title }} · <span class="badge s-{{ c.status|replace(' ','') }}">{{ c.status }}</span></div>{% endfor %}

@@ -1,12 +1,12 @@
 ---
 name: quill-posts
-description: Write 1 LinkedIn + 1 Telegram post with the LLM Council.
+description: Ready-to-post captions (LLM Council picks the best).
 ---
 
 # posts
 
-When: Daily
+When: Daily per active client + samples for the hottest prospect
 
-Write 1 LinkedIn + 1 Telegram post with the LLM Council.
+Ready-to-post captions (LLM Council picks the best).
 
 Implementation: app/agents.py -> `quill()`; scheduling: app/engine.py.

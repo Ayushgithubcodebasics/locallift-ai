@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Trend Reports{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">📈 Trend Reports</h1>
+<p class="text-slate-500 text-sm mb-4">📈 Nova (Research Analyst) tracks what is trending per industry. Pixel, Quill, Reel and Closer use these to make on-trend samples and content.</p>
+<div class="space-y-4">
+{% for r in reports %}{% set trends = r.trends_json|loads %}{% set tags = r.hashtags_json|loads %}
+<details class="bg-white rounded-xl shadow-sm p-5" {{ 'open' if loop.first }}>
+  <summary class="cursor-pointer"><b>{{ r.industry }}</b> — {{ r.title }} <span class="text-xs text-slate-400">· {{ fmt(r.created_at) }} · {{ r.source }}</span></summary>
+  <p class="text-sm mt-3">{{ r.summary }}</p>
+  <div class="grid md:grid-cols-2 gap-3 mt-3">
+  {% for t in trends if t.name != '_meta' %}<div class="border rounded-lg p-3 text-sm"><b>{{ t.name }}</b><div class="text-slate-600">{{ t.why }}</div><div class="mt-1">💡 {{ t.idea }}</div></div>{% endfor %}
+  </div>
+  {% for t in trends if t.name == '_meta' %}
+  <div class="mt-3 text-sm flex flex-wrap gap-2 items-center">{% for c in t.colors or [] %}<span class="w-6 h-6 rounded inline-block border" style="background:{{ c }}"></span>{% endfor %}
+    {% for h in t.hooks or [] %}<span class="bg-slate-100 rounded px-2 py-1">“{{ h }}”</span>{% endfor %}</div>{% endfor %}
+  {% if tags %}<div class="mt-3 text-xs text-slate-600">Live Instagram hashtags: {% for h in tags %}#{{ h.name }}{{ ' (' ~ h.posts ~ ')' if h.posts }} {% endfor %}</div>{% endif %}
+</details>
+{% else %}<div class="bg-white rounded-xl p-6 text-slate-400">No reports yet — Nova publishes them in the daily routine.</div>{% endfor %}
+</div>
+{% endblock %}

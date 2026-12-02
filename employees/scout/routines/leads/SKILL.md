@@ -1,12 +1,12 @@
 ---
 name: scout-leads
-description: Run the Apify Google Maps scraper for today's query and store new leads.
+description: Search Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead.
 ---
 
 # leads
 
 When: Daily
 
-Run the Apify Google Maps scraper for today's query and store new leads.
+Search Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead.
 
 Implementation: app/agents.py -> `scout()`; scheduling: app/engine.py.

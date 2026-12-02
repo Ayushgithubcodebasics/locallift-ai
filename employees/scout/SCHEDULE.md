@@ -2,4 +2,4 @@
 
 | Routine | When | What |
 |---|---|---|
-| leads | Daily | Run the Apify Google Maps scraper for today's query and store new leads. |
+| leads | Daily | Search Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead. |

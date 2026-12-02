@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client Portal · {{ config.AGENCY_NAME }}</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-700 to-slate-900 flex items-center justify-center p-4">
+<form method="post" action="/client/login" class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm space-y-4">
+  <div class="text-center"><div class="text-3xl">🤝</div><h1 class="text-xl font-bold">{{ config.AGENCY_NAME }}</h1>
+    <p class="text-sm text-slate-500">Client Portal — your content, ready to post</p></div>
+  {% if error %}<div class="bg-red-50 text-red-700 text-sm p-2 rounded">{{ error }}</div>{% endif %}
+  <input name="email" type="email" placeholder="Email" required class="w-full border rounded-lg px-3 py-2">
+  <input name="password" type="password" placeholder="Password" required class="w-full border rounded-lg px-3 py-2">
+  <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg py-2 font-semibold">Sign in</button>
+  <p class="text-center text-xs text-slate-500">Your login was emailed by Haven when you said YES.<br><a href="/" class="text-emerald-700">← Website</a> · <a href="/login" class="text-slate-400">Agency admin</a></p>
+</form></body></html>

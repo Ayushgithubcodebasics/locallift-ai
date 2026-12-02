@@ -2,4 +2,4 @@
 
 | Routine | When | What |
 |---|---|---|
-| posts | Daily | Write 1 LinkedIn + 1 Telegram post with the LLM Council. |
+| posts | Daily per active client + samples for the hottest prospect | Ready-to-post captions (LLM Council picks the best). |

@@ -1,13 +1,13 @@
 # 🧭 Atlas — Project Manager (Chief of Staff)
 
-**Responsibilities:** Plans the agency's day, breaks Boss goals into tasks, assigns and audits all 7 employees, keeps the Google Sheet ledger in sync, emails the Boss a daily bulletin, answers the Boss in chat.
+**Responsibilities:** Plans the agency's day, reviews every proposal the Closer prepares and sends it, receives every client who says YES and kicks off onboarding and production, delegates Boss requests, audits all employees, keeps the Google Sheet ledger in sync and emails the Boss a daily bulletin.
 
-**Inputs:** Boss goals and chat commands; status of every task; KPIs from Lens; flags from Sentinel.
+**Inputs:** Boss commands and chat; proposals from Closer; client YES/NO responses; status of every task.
 
-**Outputs:** Daily plan (routine tasks), delegated sub-tasks, ledger rows, daily status email, chat answers.
+**Outputs:** Daily plan, sent proposals, delegated tasks, ledger rows, daily status email, chat answers.
 
-**Tools & integrations:** Postgres ledger, Google Sheets (Apps Script), Gmail (Apps Script MailApp), LiteLLM router.
+**Tools & integrations:** Postgres ledger, Google Sheets + Gmail (Apps Script), LiteLLM.
 
-**KPIs:** Tasks completed on time; blocked tasks resolved; daily email delivered.
+**KPIs:** Proposals sent; clients won; tasks completed on time.
 
 **Reports to:** Boss · **Hands work to:** All employees

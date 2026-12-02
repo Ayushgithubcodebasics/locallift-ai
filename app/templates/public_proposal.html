@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ p.title }} · {{ config.AGENCY_NAME }}</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-slate-50 text-slate-800">
+<header class="bg-gradient-to-br from-indigo-700 to-slate-900 text-white">
+  <div class="max-w-4xl mx-auto px-5 py-10">
+    <div class="text-sm opacity-80">🚀 {{ config.AGENCY_NAME }} · personal proposal</div>
+    <h1 class="text-3xl md:text-4xl font-extrabold mt-2">{{ p.title }}</h1>
+    {% if lead %}<p class="mt-2 opacity-90">Prepared for <b>{{ lead.company }}</b> (@{{ lead.handle }})</p>{% endif %}
+  </div>
+</header>
+<main class="max-w-4xl mx-auto px-5 py-8 space-y-6">
+  {% if p.status in ('Accepted','Declined') %}
+  <div class="rounded-xl p-5 {{ 'bg-green-50 text-green-800' if p.status=='Accepted' else 'bg-slate-100' }}">
+    {% if p.status=='Accepted' %}🎉 <b>Thank you — you said YES!</b> Our Client Success team is creating your portal login now; check your email in a minute.
+    {% else %}Thanks for letting us know. If anything changes, just reply to our email.{% endif %}
+  </div>{% endif %}
+  <section class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="font-bold text-lg mb-2">Hello 👋</h2>
+    <div class="whitespace-pre-line">{{ p.body }}</div>
+  </section>
+  {% if audit %}<section class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="font-bold text-lg mb-2">What we noticed on your Instagram</h2>
+    <p class="mb-3">{{ audit.summary }}</p>
+    <div class="grid md:grid-cols-3 gap-4 text-sm">
+      {% for t, key in [("✅ What works","strengths"),("⚠️ What's missing","gaps"),("🚀 What we'll do","opportunities")] %}
+      <div class="bg-slate-50 rounded-lg p-3"><b>{{ t }}</b><ul class="list-disc ml-5 mt-1">{% for x in audit.get(key, []) %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endfor %}
+    </div>
+  </section>{% endif %}
+  {% if samples %}<section class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="font-bold text-lg mb-3">🎁 Free samples we made for you (based on what's trending in your industry)</h2>
+    <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+    {% for d in samples %}<a href="/content/{{ d.id }}" target="_blank" class="block border rounded-lg p-2 hover:ring-2 ring-indigo-200">
+      {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded">{% else %}<div class="h-40 flex items-center justify-center text-5xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
+      <div class="text-sm mt-1">{{ d.title }}</div></a>{% endfor %}
+    </div>
+  </section>{% endif %}
+  <section class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="font-bold text-lg">{{ p.package }} — {{ p.price }}</h2>
+    <ul class="list-disc ml-5 mt-2 text-sm"><li>12 ready-to-post captions / month</li><li>8 on-trend graphics / month</li><li>4 short videos (Reels/TikTok) / month</li>
+      <li>Monthly trend report for your industry</li><li>Your own client portal to approve content</li><li>🔒 We never need your social-media password — you post, we create</li><li>Cancel anytime</li></ul>
+  </section>
+  {% if p.status not in ('Accepted','Declined') %}
+  <form method="post" action="/p/{{ p.token }}/respond" class="bg-white rounded-xl shadow-sm p-6">
+    <h2 class="font-bold text-lg mb-2">Would you like to start?</h2>
+    <textarea name="note" rows="2" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Optional message (questions, preferred start date…)"></textarea>
+    <div class="flex flex-wrap gap-3 mt-3">
+      <button name="answer" value="yes" class="bg-green-600 hover:bg-green-700 text-white rounded-lg px-8 py-3 font-semibold">✅ YES, let's start</button>
+      <button name="answer" value="no" class="bg-white border rounded-lg px-8 py-3 font-semibold">No, thank you</button>
+    </div>
+  </form>{% endif %}
+  <p class="text-center text-xs text-slate-400">{{ config.AGENCY_NAME }} · Riga, Latvia</p>
+</main></body></html>

@@ -91,6 +91,8 @@ class Task(Base):
     parent_id = Column(Integer, nullable=True)
     council_json = Column(Text, default="")
     sheet_synced = Column(Boolean, default=False)
+    client_id = Column(Integer, nullable=True, index=True)
+    lead_id = Column(Integer, nullable=True, index=True)
 
     @property
     def code(self):
@@ -182,8 +184,146 @@ class Setting(Base):
     value = Column(Text, default="")
 
 
+# ---------------- v2: social-media agency pipeline ----------------
+STAGES = ["New", "Researched", "Proposal Ready", "Proposal Sent", "Accepted", "Declined", "Onboarded", "Low Fit"]
+
+
+class SalesLead(Base):
+    """A social-media account found by the Lead Generator (the 'Excel' of leads)."""
+    __tablename__ = "sales_leads"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    platform = Column(String(30), default="Instagram")
+    handle = Column(String(120), index=True)
+    profile_url = Column(String(400), default="")
+    name = Column(String(300), default="")
+    company = Column(String(300), default="")
+    account_type = Column(String(40), default="")  # Business / Creator / Personal
+    industry = Column(String(120), default="")
+    followers = Column(Integer, nullable=True)
+    following = Column(Integer, nullable=True)
+    posts_count = Column(Integer, nullable=True)
+    verified = Column(Boolean, default=False)
+    bio = Column(Text, default="")
+    website = Column(String(400), default="")
+    email = Column(String(200), default="")
+    phone = Column(String(80), default="")
+    location = Column(String(120), default="")
+    region = Column(String(20), default="Local")  # Local / International
+    source = Column(String(300), default="")
+    stage = Column(String(30), default="New", index=True)
+    score = Column(Integer, default=0)
+    engagement_rate = Column(Float, nullable=True)
+    avg_likes = Column(Float, nullable=True)
+    last_post_at = Column(DateTime, nullable=True)
+    research_json = Column(Text, default="")
+    research_summary = Column(Text, default="")
+    raw_json = Column(Text, default="")
+    task_id = Column(Integer, nullable=True)
+
+
+class Proposal(Base):
+    __tablename__ = "proposals"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    lead_id = Column(Integer, index=True)
+    token = Column(String(64), unique=True, index=True)
+    title = Column(String(300), default="")
+    audit = Column(Text, default="")
+    body = Column(Text, default="")
+    package = Column(String(120), default="Growth Starter Pack")
+    price = Column(String(60), default="EUR 99 / month")
+    status = Column(String(20), default="Ready", index=True)  # Ready / Sent / Accepted / Declined
+    sent_at = Column(DateTime, nullable=True, index=True)
+    sent_to = Column(String(200), default="")
+    sent_by = Column(String(60), default="")
+    demo = Column(Boolean, default=True)
+    viewed_at = Column(DateTime, nullable=True)
+    responded_at = Column(DateTime, nullable=True, index=True)
+    response_note = Column(Text, default="")
+    council_json = Column(Text, default="")
+    task_id = Column(Integer, nullable=True)
+
+
+class Client(Base):
+    __tablename__ = "clients"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    name = Column(String(200), default="")
+    company = Column(String(200), default="")
+    email = Column(String(200), unique=True, index=True)
+    industry = Column(String(120), default="")
+    handle = Column(String(120), default="")
+    lead_id = Column(Integer, nullable=True)
+    proposal_id = Column(Integer, nullable=True)
+    password_hash = Column(String(300), default="")
+    plan = Column(String(120), default="Growth Starter Pack")
+    status = Column(String(20), default="Onboarding")  # Onboarding / Active
+    onboarded_at = Column(DateTime, nullable=True)
+    last_login_at = Column(DateTime, nullable=True)
+    credentials_sent_to = Column(String(200), default="")
+
+
+class Deliverable(Base):
+    """Content made by the content team: post copy, graphic, video (reel), trend report for a client or prospect."""
+    __tablename__ = "deliverables"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    client_id = Column(Integer, nullable=True, index=True)
+    lead_id = Column(Integer, nullable=True, index=True)
+    proposal_id = Column(Integer, nullable=True)
+    kind = Column(String(20), index=True)  # post / graphic / video
+    title = Column(String(300), default="")
+    body = Column(Text, default="")       # caption / copy / script
+    spec_json = Column(Text, default="")  # graphic design spec or video scenes
+    status = Column(String(30), default="Draft", index=True)  # Draft / Sample / Delivered / Approved / Changes requested
+    agent = Column(String(30), default="")
+    task_id = Column(Integer, nullable=True)
+    delivered_at = Column(DateTime, nullable=True)
+    feedback = Column(Text, default="")
+
+
+class TrendReport(Base):
+    __tablename__ = "trend_reports"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    industry = Column(String(120), index=True)
+    title = Column(String(300), default="")
+    summary = Column(Text, default="")
+    trends_json = Column(Text, default="")
+    hashtags_json = Column(Text, default="")
+    source = Column(String(300), default="")
+    task_id = Column(Integer, nullable=True)
+
+
+class ClientMessage(Base):
+    __tablename__ = "client_messages"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    client_id = Column(Integer, index=True)
+    sender = Column(String(20))  # client / agency
+    content = Column(Text)
+    handled = Column(Boolean, default=False)
+
+
+def _add_missing_columns():
+    """create_all() never alters existing tables, so add new columns to old tables here."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    wanted = {"tasks": {"client_id": "INTEGER", "lead_id": "INTEGER"}}
+    with engine.begin() as conn:
+        for table, cols in wanted.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for col, typ in cols.items():
+                if col not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {typ}"))
+
+
 def init_db():
     Base.metadata.create_all(engine)
+    _add_missing_columns()
 
 
 def get_setting(db, key, default=""):

@@ -1,13 +1,13 @@
-# 🛟 Haven — Customer Support Agent
+# 🛟 Haven — Client Success & Onboarding
 
-**Responsibilities:** Turns website contact-form messages into tickets, categorises and prioritises them, replies by email with the LLM Council's best answer, and escalates refunds/complaints/legal issues.
+**Responsibilities:** Onboards every client who says YES (creates their portal login and emails it), delivers finished content to the client portal with an email notification, and answers client messages. Never asks for social-media passwords — clients post the content themselves.
 
-**Inputs:** Contact form on the public site.
+**Inputs:** Accepted proposals, finished deliverables, client messages.
 
-**Outputs:** Tickets (Resolved / Escalated) and email replies to customers.
+**Outputs:** Client accounts, delivered content, replies.
 
-**Tools & integrations:** LiteLLM, LLM Council, Gmail via Apps Script.
+**Tools & integrations:** Client portal, Gmail (Apps Script), LLM Council.
 
-**KPIs:** Tickets received, resolved, escalated.
+**KPIs:** Clients onboarded; deliverables delivered; messages answered.
 
-**Reports to:** Atlas · **Hands work to:** Boss (escalations)
+**Reports to:** Atlas · **Hands work to:** Client

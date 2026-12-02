@@ -17,31 +17,59 @@ from . import emails
 
 ROUTINES = [  # (agent, routine, title, priority) in execution order
     ("atlas", "plan", "Plan the day and assign routine work", "High"),
-    ("scout", "leads", "Find new local-business leads on Google Maps", "High"),
-    ("closer", "qualify", "Qualify new leads and draft outreach", "Medium"),
-    ("quill", "posts", "Write today's LinkedIn + Telegram posts", "Medium"),
-    ("sentinel", "audit", "QA posts, flag stalled tasks, reconcile Google Sheet", "Medium"),
-    ("echo", "publish", "Publish approved posts", "Medium"),
-    ("haven", "inbox", "Sweep support inbox and answer tickets", "High"),
-    ("lens", "report", "Compile daily KPI report", "Low"),
+    ("scout", "leads", "Find new business accounts on Instagram (local + international)", "High"),
+    ("nova", "trends", "Research current trends for today's industry and client industries", "Medium"),
+    ("closer", "research", "Research new leads' social media and prepare proposals with samples", "High"),
+    ("atlas", "send", "Review and send proposals prepared by Closer", "High"),
 ]
+LAST_ROUTINES = [("haven", "inbox", "Onboard YES clients, deliver content, answer client messages", "High")]
 
 _tick_lock = threading.Lock()
 
 
 def ensure_daily_plan(db):
+    from .db import Client, SalesLead, Proposal
     today = local_today().isoformat()
     if db.query(Task).filter(Task.routine_key == f"{today}:atlas:plan").first():
         return False
-    for agent, routine, title, prio in ROUTINES:
-        key = f"{today}:{agent}:{routine}"
-        t = Task(assigned_by="Boss (standing order)" if agent == "atlas" else "Atlas (PM)", agent=agent, title=title,
-                 description=f"Daily routine for {today}.", priority=prio, routine_key=key)
+
+    def add(agent, routine, title, prio, client_id=None, lead_id=None, desc=None):
+        t = Task(assigned_by="Boss (standing order)" if routine == "plan" else "Atlas (PM)", agent=agent, title=title,
+                 description=desc or f"Daily routine for {today}.", priority=prio,
+                 routine_key=f"{today}:{agent}:{routine}", client_id=client_id, lead_id=lead_id)
         db.add(t)
         db.commit()
         ix.sheet_upsert_async(t.id)
-    log(db, "atlas", f"Daily plan for {today} created: {len(ROUTINES)} routine tasks queued.")
+
+    for agent, routine, title, prio in ROUTINES:
+        add(agent, routine, title, prio)
+    weekday = local_today().weekday()
+    clients = db.query(Client).filter(Client.status == "Active").order_by(Client.id).all()
+    for c in clients[:6]:
+        add("quill", f"post-c{c.id}", f"Daily post for {c.company}", "Medium", client_id=c.id)
+        add("pixel", f"graphic-c{c.id}", f"Daily graphic for {c.company}", "Medium", client_id=c.id)
+        if weekday in (0, 2, 4):
+            add("reel", f"reel-c{c.id}", f"Reel for {c.company}", "Medium", client_id=c.id)
+    # Content team also prepares extra samples for the hottest prospect (helps the proposal convert)
+    hot = db.query(SalesLead).filter(SalesLead.stage.in_(["Proposal Sent", "Proposal Ready"])) \
+        .order_by(SalesLead.score.desc(), SalesLead.id.desc()).first()
+    if hot:
+        add("quill", f"sample-post-l{hot.id}", f"Sample caption for prospect @{hot.handle}", "Low", lead_id=hot.id)
+        add("reel", f"sample-reel-l{hot.id}", f"Sample reel for prospect @{hot.handle}", "Low", lead_id=hot.id)
+    for agent, routine, title, prio in LAST_ROUTINES:
+        add(agent, routine, title, prio)
+    log(db, "atlas", f"Daily plan for {today} created: {len(clients)} active client(s), routines queued for the team.")
     return True
+
+
+def flag_stalled(db):
+    from datetime import timedelta
+    for t in db.query(Task).filter(Task.status == "In Progress", Task.started_at < utcnow() - timedelta(minutes=20)).all():
+        t.status, t.blocked_reason = "Blocked", "Stalled: no progress for 20+ minutes (flagged by Atlas audit)."
+        t.sheet_synced = False
+        db.commit()
+        ix.sheet_upsert_async(t.id)
+        log(db, "atlas", f"{t.code} stalled -> Blocked", "flag")
 
 
 def claim(db, task_id) -> bool:
@@ -118,6 +146,7 @@ def tick(max_tasks: int = None):
         db = SessionLocal()
         try:
             result["planned"] = ensure_daily_plan(db)
+            flag_stalled(db)
             queued = db.query(Task.id).filter(Task.status == "Queued").order_by(
                 Task.routine_key.is_(None).desc(), Task.id).limit(max_tasks or config.TASKS_PER_TICK).all()
         finally:

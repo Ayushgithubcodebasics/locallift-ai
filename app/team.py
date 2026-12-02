@@ -1,96 +1,116 @@
-"""The 7+1 AI employees of LocalLift AI. ROLE text is also written to employees/<key>/ROLE.md."""
+"""The 7+1 AI employees of LocalLift AI — a social-media growth agency.
+
+Structure (as required by the lecturer):
+  * Project Manager (Atlas) — runs the agency, sends proposals, receives won clients, reports to the Boss.
+  * Sales team of 2: Lead Generator (Scout) + Closer.
+  * 5 delivery people: Research Analyst (Nova, industry trends) + content team:
+    Content Writer (Quill), Graphic Designer (Pixel), Video Creator (Reel), Client Success / Onboarding (Haven).
+We never ask clients for social-media passwords — we create the content and deliver it to them.
+"""
 
 TEAM = [
     {
-        "key": "atlas", "name": "Atlas", "title": "Project Manager (Chief of Staff)", "emoji": "🧭",
+        "key": "atlas", "name": "Atlas", "title": "Project Manager (Chief of Staff)", "emoji": "🧭", "group": "Management",
         "aliases": ["atlas", "project manager", "pm", "chief of staff", "manager"],
-        "responsibilities": "Plans the agency's day, breaks Boss goals into tasks, assigns and audits all 7 employees, "
-                            "keeps the Google Sheet ledger in sync, emails the Boss a daily bulletin, answers the Boss in chat.",
-        "inputs": "Boss goals and chat commands; status of every task; KPIs from Lens; flags from Sentinel.",
-        "outputs": "Daily plan (routine tasks), delegated sub-tasks, ledger rows, daily status email, chat answers.",
-        "tools": "Postgres ledger, Google Sheets (Apps Script), Gmail (Apps Script MailApp), LiteLLM router.",
-        "kpis": "Tasks completed on time; blocked tasks resolved; daily email delivered.",
+        "responsibilities": "Plans the agency's day, reviews every proposal the Closer prepares and sends it, receives every "
+                            "client who says YES and kicks off onboarding and production, delegates Boss requests, audits all "
+                            "employees, keeps the Google Sheet ledger in sync and emails the Boss a daily bulletin.",
+        "inputs": "Boss commands and chat; proposals from Closer; client YES/NO responses; status of every task.",
+        "outputs": "Daily plan, sent proposals, delegated tasks, ledger rows, daily status email, chat answers.",
+        "tools": "Postgres ledger, Google Sheets + Gmail (Apps Script), LiteLLM.",
+        "kpis": "Proposals sent; clients won; tasks completed on time.",
         "reports_to": "Boss", "hands_to": "All employees",
     },
     {
-        "key": "scout", "name": "Scout", "title": "Lead Researcher", "emoji": "🔎",
-        "aliases": ["scout", "lead researcher", "researcher", "research"],
-        "responsibilities": "Scrapes Google Maps (via Apify) for local businesses in Riga and stores them as leads "
-                            "with category, address, phone, website, rating and review count.",
-        "inputs": "Search query from Atlas's daily plan or a Boss task (e.g. 'bakeries in Riga').",
-        "outputs": "New leads in the CRM table (source: Google Maps via Apify).",
-        "tools": "Apify actor compass/crawler-google-places (REST API).",
-        "kpis": "Leads found per day.",
+        "key": "scout", "name": "Scout", "title": "Lead Generator (Sales)", "emoji": "🔎", "group": "Sales",
+        "aliases": ["scout", "lead generator", "lead gen", "researcher", "leads"],
+        "responsibilities": "Finds local (Riga) and international business accounts on Instagram and logs each one as a lead: "
+                            "name, company, handle, account type, industry, followers, posts, bio, website, email, region.",
+        "inputs": "Daily niche + city from Atlas, or a Boss request (e.g. 'coffee shops in Dubai').",
+        "outputs": "Rows in the Leads table and the 'Leads' tab of the Google Sheet.",
+        "tools": "Apify instagram-search-scraper (Google Maps scraper as fallback).",
+        "kpis": "Leads generated per day (local vs international).",
         "reports_to": "Atlas", "hands_to": "Closer",
     },
     {
-        "key": "closer", "name": "Closer", "title": "Sales & Outbound Strategist", "emoji": "🤝",
-        "aliases": ["closer", "sales", "outbound", "sales strategist", "sales team"],
-        "responsibilities": "Scores every new lead for fit (no website, low rating, few reviews = high need) and writes a "
-                            "personalised outreach draft. Never sends cold email (GDPR) — drafts only.",
-        "inputs": "New leads from Scout.",
-        "outputs": "Lead score, status (Draft Ready / Low Fit), outreach draft (best version chosen by LLM Council).",
-        "tools": "Scoring rules, LiteLLM, LLM Council.",
-        "kpis": "Leads qualified per day; outreach drafts ready.",
-        "reports_to": "Atlas", "hands_to": "Boss (approval)",
+        "key": "closer", "name": "Closer", "title": "Sales Closer", "emoji": "🤝", "group": "Sales",
+        "aliases": ["closer", "sales closer", "sales", "outbound", "sales team"],
+        "responsibilities": "Picks up each lead, researches its social media (followers, engagement, posting frequency, "
+                            "content gaps), scores it, writes a personalised proposal with a sample graphic made by Pixel "
+                            "in the industry's current trend style, and hands it to Atlas to send. Tracks the client's YES/NO.",
+        "inputs": "New leads from Scout; trend reports from Nova; sample graphics from Pixel.",
+        "outputs": "Social-media audit, proposal page with YES/NO buttons, lead stage.",
+        "tools": "Engagement maths, LLM Council (best proposal), proposal pages.",
+        "kpis": "Leads researched, proposals prepared, YES rate.",
+        "reports_to": "Atlas", "hands_to": "Atlas (sends) -> Client",
     },
     {
-        "key": "quill", "name": "Quill", "title": "Content Writer", "emoji": "✍️",
-        "aliases": ["quill", "content writer", "writer", "content", "copywriter"],
-        "responsibilities": "Writes the agency's LinkedIn and Telegram posts and any content the Boss asks for. "
-                            "Uses the LLM Council so the best of several model drafts is used.",
-        "inputs": "Content brief from Atlas or the Boss.",
-        "outputs": "Post drafts (platform, title, body).",
-        "tools": "LLM Council (3 models + chairman) via LiteLLM.",
-        "kpis": "Posts drafted per day.",
-        "reports_to": "Atlas", "hands_to": "Sentinel (QA) -> Echo",
+        "key": "nova", "name": "Nova", "title": "Research Analyst (Trends)", "emoji": "📈", "group": "Delivery",
+        "aliases": ["nova", "research analyst", "analyst", "trends", "trend analyst", "research"],
+        "responsibilities": "Tracks what is trending right now in each client/lead industry (e.g. coffee shops): content "
+                            "formats, themes, hashtags, colours, hooks. Publishes a trend report the designers and writers use.",
+        "inputs": "Industries of today's leads and active clients; Instagram hashtag data.",
+        "outputs": "Industry trend reports (trends, hashtags, recommended post ideas).",
+        "tools": "Apify Instagram hashtag search, LiteLLM.",
+        "kpis": "Trend reports published.",
+        "reports_to": "Atlas", "hands_to": "Pixel, Quill, Reel, Closer",
     },
     {
-        "key": "echo", "name": "Echo", "title": "Social Media Publisher", "emoji": "📣",
-        "aliases": ["echo", "publisher", "social media", "social", "social publisher"],
-        "responsibilities": "Publishes approved posts to the LocalLift Telegram channel and the agency blog, "
-                            "and logs platform, link and time of every publication.",
-        "inputs": "Posts approved by Sentinel.",
-        "outputs": "Published posts with links (t.me/... and /blog/...).",
-        "tools": "Telegram Bot API, agency blog.",
-        "kpis": "Posts published per day, per platform.",
-        "reports_to": "Atlas", "hands_to": "Lens",
+        "key": "quill", "name": "Quill", "title": "Content Writer", "emoji": "✍️", "group": "Delivery",
+        "aliases": ["quill", "content writer", "writer", "copywriter", "content writing", "captions"],
+        "responsibilities": "Writes ready-to-post captions and post copy for clients (and samples for prospects), "
+                            "based on Nova's trend report. The LLM Council picks the best version.",
+        "inputs": "Client brief, trend report.",
+        "outputs": "Post deliverables (caption + hashtags) in the client portal.",
+        "tools": "LLM Council via LiteLLM.",
+        "kpis": "Posts written.",
+        "reports_to": "Atlas", "hands_to": "Haven (delivery)",
     },
     {
-        "key": "haven", "name": "Haven", "title": "Customer Support Agent", "emoji": "🛟",
-        "aliases": ["haven", "support", "customer support", "customer care", "support team"],
-        "responsibilities": "Turns website contact-form messages into tickets, categorises and prioritises them, replies "
-                            "by email with the LLM Council's best answer, and escalates refunds/complaints/legal issues.",
-        "inputs": "Contact form on the public site.",
-        "outputs": "Tickets (Resolved / Escalated) and email replies to customers.",
-        "tools": "LiteLLM, LLM Council, Gmail via Apps Script.",
-        "kpis": "Tickets received, resolved, escalated.",
-        "reports_to": "Atlas", "hands_to": "Boss (escalations)",
+        "key": "pixel", "name": "Pixel", "title": "Graphic Designer", "emoji": "🎨", "group": "Delivery",
+        "aliases": ["pixel", "graphic designer", "designer", "graphics", "graphic", "design"],
+        "responsibilities": "Designs on-trend 1080x1080 social graphics for clients and sample graphics for proposals.",
+        "inputs": "Brand/industry, trend report, brief.",
+        "outputs": "Graphic deliverables (viewable/downloadable SVG) in the client portal and proposals.",
+        "tools": "LiteLLM design brief -> SVG renderer.",
+        "kpis": "Graphics made.",
+        "reports_to": "Atlas", "hands_to": "Closer (samples), Haven (delivery)",
     },
     {
-        "key": "lens", "name": "Lens", "title": "Performance Analyst", "emoji": "📊",
-        "aliases": ["lens", "analyst", "performance analyst", "analytics", "reports"],
-        "responsibilities": "Computes KPIs for every employee and the agency, writes the daily report and spots bottlenecks.",
-        "inputs": "Tasks, leads, posts, tickets tables.",
-        "outputs": "Daily KPI report with insights.",
-        "tools": "SQL over the ledger, LiteLLM (or OpenJarvis model when configured).",
-        "kpis": "Reports generated; bottlenecks flagged.",
-        "reports_to": "Atlas", "hands_to": "Atlas / Boss",
+        "key": "reel", "name": "Reel", "title": "Video Creator", "emoji": "🎬", "group": "Delivery",
+        "aliases": ["reel", "video creator", "video", "videos", "reels", "video maker"],
+        "responsibilities": "Creates short vertical videos (Reels/TikTok): scene-by-scene animated reel plus the shooting "
+                            "script, voice-over and caption, in the current trend format.",
+        "inputs": "Brief, trend report.",
+        "outputs": "Video deliverables (animated 9:16 reel + script) in the client portal.",
+        "tools": "LiteLLM storyboard -> animated reel player.",
+        "kpis": "Videos made.",
+        "reports_to": "Atlas", "hands_to": "Haven (delivery)",
     },
     {
-        "key": "sentinel", "name": "Sentinel", "title": "QA & Technical Auditor", "emoji": "🛡️",
-        "aliases": ["sentinel", "qa", "auditor", "technical auditor", "quality"],
-        "responsibilities": "Quality-checks posts before publishing, flags stalled or overdue tasks (marks them Blocked with a "
-                            "reason), reconciles the database with the Google Sheet and checks integration health.",
-        "inputs": "All tasks and outputs; integration configuration.",
-        "outputs": "Approved/rejected posts, blocked-task flags, ledger re-sync, health report.",
-        "tools": "QA rules, Apps Script ledger, health checks.",
-        "kpis": "Issues caught; ledger rows re-synced.",
-        "reports_to": "Atlas", "hands_to": "Echo / Atlas",
+        "key": "haven", "name": "Haven", "title": "Client Success & Onboarding", "emoji": "🛟", "group": "Delivery",
+        "aliases": ["haven", "client success", "onboarding", "account manager", "support", "customer support"],
+        "responsibilities": "Onboards every client who says YES (creates their portal login and emails it), delivers finished "
+                            "content to the client portal with an email notification, and answers client messages. "
+                            "Never asks for social-media passwords — clients post the content themselves.",
+        "inputs": "Accepted proposals, finished deliverables, client messages.",
+        "outputs": "Client accounts, delivered content, replies.",
+        "tools": "Client portal, Gmail (Apps Script), LLM Council.",
+        "kpis": "Clients onboarded; deliverables delivered; messages answered.",
+        "reports_to": "Atlas", "hands_to": "Client",
     },
 ]
 
+# Roles from version 1 that still appear on old tasks in the ledger.
+LEGACY = {
+    "echo": {"key": "echo", "name": "Echo", "title": "Social Publisher (v1, retired)", "emoji": "📣"},
+    "lens": {"key": "lens", "name": "Lens", "title": "Performance Analyst (v1, retired)", "emoji": "📊"},
+    "sentinel": {"key": "sentinel", "name": "Sentinel", "title": "QA Auditor (v1, retired)", "emoji": "🛡️"},
+}
+
 BY_KEY = {e["key"]: e for e in TEAM}
+BY_KEY.update({k: {**v, "aliases": [], "responsibilities": "", "group": "Retired", "reports_to": "", "hands_to": "",
+                   "inputs": "", "outputs": "", "tools": "", "kpis": ""} for k, v in LEGACY.items()})
 KEYS = [e["key"] for e in TEAM]
 
 
@@ -112,8 +132,10 @@ def resolve_agent(text: str):
 
 def system_prompt(key: str) -> str:
     e = BY_KEY[key]
-    return (f"You are {e['name']}, the {e['title']} at LocalLift AI, an autonomous growth agency for small local "
-            f"businesses (cafes, salons, clinics) in Riga, Latvia. Our product: the 'Growth Starter Pack' (EUR 99/month): "
-            f"lead audit, 3 social posts per week, Google review replies.\n"
-            f"Your responsibilities: {e['responsibilities']}\nBe concise, concrete and professional. Never invent facts, "
-            f"numbers or customer names that you were not given.")
+    return (f"You are {e['name']}, the {e['title']} at LocalLift AI, a social-media growth agency for small businesses "
+            f"(cafes, salons, clinics, restaurants) in Riga and internationally. We find businesses on social media, "
+            f"research their accounts, send proposals with free on-trend samples, and once they say YES we create their "
+            f"posts, graphics and short videos every week. We never ask for a client's social-media password — we deliver "
+            f"content they post themselves. Package: Growth Starter Pack EUR 99/month (12 posts, 8 graphics, 4 reels per "
+            f"month, monthly trend report).\nYour responsibilities: {e['responsibilities']}\n"
+            f"Be concise, concrete and professional. Never invent numbers or facts you were not given.")

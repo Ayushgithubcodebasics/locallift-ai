@@ -1,10 +1,11 @@
-"""All numbers shown on the dashboard, in chat, in the PDF/CSV export and in the daily email come from here,
+"""All numbers shown on the dashboard, in chat, in exports and in the daily email come from here,
 so every channel always agrees with the ledger."""
 from datetime import timedelta
 
 from sqlalchemy import func
 
-from .db import (Task, Lead, Post, Ticket, Activity, Report, day_start_utc, week_start_utc, local_today, utcnow, fmt)
+from .db import (Task, SalesLead, Proposal, Client, Deliverable, TrendReport, ClientMessage, day_start_utc,
+                 week_start_utc, local_today, utcnow, fmt)
 from .team import TEAM, BY_KEY
 
 
@@ -26,53 +27,62 @@ def completed_between(db, start, end=None, agent=None):
     return q
 
 
+def leads_since(db, since):
+    return db.query(SalesLead).filter(SalesLead.created_at >= since).order_by(SalesLead.score.desc(), SalesLead.id).all()
+
+
 def leads_today(db):
-    return db.query(Lead).filter(Lead.created_at >= day_start_utc()).order_by(Lead.score.desc(), Lead.id).all()
+    return leads_since(db, day_start_utc())
 
 
-def posts_published_today(db):
-    return db.query(Post).filter(Post.status == "Published", Post.published_at >= day_start_utc()) \
-        .order_by(Post.published_at).all()
+def stage_counts(db):
+    d = dict(db.query(SalesLead.stage, func.count(SalesLead.id)).group_by(SalesLead.stage).all())
+    from .db import STAGES
+    return {s: d.get(s, 0) for s in STAGES}
 
 
-def platform_counts(posts):
-    c = {}
-    for p in posts:
-        for plat in [x.strip() for x in (p.published_on or "").split(",") if x.strip()]:
-            c[plat] = c.get(plat, 0) + 1
-    return c
-
-
-def tickets_stats(db, since):
-    q = db.query(Ticket)
+def sales_stats(db, since):
+    sent = db.query(Proposal).filter(Proposal.sent_at >= since)
     return {
-        "received": q.filter(Ticket.created_at >= since).count(),
-        "resolved": q.filter(Ticket.status == "Resolved", Ticket.resolved_at >= since).count(),
-        "escalated": db.query(Ticket).filter(Ticket.status == "Escalated", Ticket.created_at >= since).count(),
-        "open": db.query(Ticket).filter(Ticket.status == "Open").count(),
+        "leads": db.query(SalesLead).filter(SalesLead.created_at >= since).count(),
+        "leads_local": db.query(SalesLead).filter(SalesLead.created_at >= since, SalesLead.region == "Local").count(),
+        "leads_intl": db.query(SalesLead).filter(SalesLead.created_at >= since, SalesLead.region == "International").count(),
+        "researched": db.query(Proposal).filter(Proposal.created_at >= since).count(),
+        "proposals_sent": sent.count(),
+        "yes": db.query(Proposal).filter(Proposal.status == "Accepted", Proposal.responded_at >= since).count(),
+        "no": db.query(Proposal).filter(Proposal.status == "Declined", Proposal.responded_at >= since).count(),
+        "waiting": db.query(Proposal).filter(Proposal.status == "Sent").count(),
+        "clients_onboarded": db.query(Client).filter(Client.onboarded_at >= since).count(),
+        "clients_total": db.query(Client).count(),
     }
 
 
+def content_stats(db, since):
+    q = db.query(Deliverable.kind, func.count(Deliverable.id)).filter(Deliverable.created_at >= since) \
+        .group_by(Deliverable.kind).all()
+    d = {"post": 0, "graphic": 0, "video": 0}
+    d.update(dict(q))
+    d["trend_reports"] = db.query(TrendReport).filter(TrendReport.created_at >= since).count()
+    d["delivered"] = db.query(Deliverable).filter(Deliverable.delivered_at >= since).count()
+    d["samples"] = db.query(Deliverable).filter(Deliverable.created_at >= since, Deliverable.status == "Sample").count()
+    return d
+
+
 def kpi_for(db, key, since):
-    """Agency-specific KPI per employee: (label, value)."""
     if key == "atlas":
-        v = db.query(Task).filter(Task.assigned_by.like("Atlas%"), Task.created_at >= since).count()
-        return "Tasks delegated", v
+        return "Proposals sent", db.query(Proposal).filter(Proposal.sent_at >= since).count()
     if key == "scout":
-        return "Leads found", db.query(Lead).filter(Lead.created_at >= since).count()
+        return "Leads generated", db.query(SalesLead).filter(SalesLead.created_at >= since).count()
     if key == "closer":
-        return "Outreach drafts ready", db.query(Lead).filter(Lead.status == "Draft Ready", Lead.created_at >= since).count()
-    if key == "quill":
-        return "Posts drafted", db.query(Post).filter(Post.created_at >= since).count()
-    if key == "echo":
-        return "Posts published", db.query(Post).filter(Post.status == "Published", Post.published_at >= since).count()
+        return "Proposals prepared", db.query(Proposal).filter(Proposal.created_at >= since).count()
+    if key == "nova":
+        return "Trend reports", db.query(TrendReport).filter(TrendReport.created_at >= since).count()
+    if key in ("quill", "pixel", "reel"):
+        kind = {"quill": "post", "pixel": "graphic", "reel": "video"}[key]
+        return {"post": "Posts written", "graphic": "Graphics made", "video": "Videos made"}[kind], \
+            db.query(Deliverable).filter(Deliverable.kind == kind, Deliverable.created_at >= since).count()
     if key == "haven":
-        return "Tickets resolved", db.query(Ticket).filter(Ticket.status == "Resolved", Ticket.resolved_at >= since).count()
-    if key == "lens":
-        return "Reports generated", db.query(Report).filter(Report.kind == "daily", Report.created_at >= since).count()
-    if key == "sentinel":
-        return "Issues flagged", db.query(Activity).filter(Activity.agent == "sentinel", Activity.level == "flag",
-                                                           Activity.created_at >= since).count()
+        return "Clients onboarded", db.query(Client).filter(Client.onboarded_at >= since).count()
     return "-", 0
 
 
@@ -85,8 +95,9 @@ def employee_stats(db, key, since=None):
     pending = db.query(Task).filter(Task.agent == key, Task.status.in_(["Queued", "In Progress", "Blocked"])).count()
     blocked = db.query(Task).filter(Task.agent == key, Task.status == "Blocked").count()
     kpi_label, kpi_val = kpi_for(db, key, since)
+    e = BY_KEY[key]
     return {
-        "key": key, "name": BY_KEY[key]["name"], "title": BY_KEY[key]["title"], "emoji": BY_KEY[key]["emoji"],
+        "key": key, "name": e["name"], "title": e["title"], "emoji": e["emoji"], "group": e.get("group", ""),
         "completed": len(done), "pending": pending, "blocked": blocked,
         "avg_minutes": round(sum(durations) / len(durations), 1) if durations else None,
         "kpi_label": kpi_label, "kpi_value": kpi_val,
@@ -100,14 +111,12 @@ def all_employee_stats(db, since=None):
 
 
 def top_employee_week(db):
-    rows = db.query(Task.agent, func.count(Task.id)).filter(Task.status == "Completed",
-                                                             Task.completed_at >= week_start_utc()) \
+    return db.query(Task.agent, func.count(Task.id)).filter(Task.status == "Completed",
+                                                            Task.completed_at >= week_start_utc()) \
         .group_by(Task.agent).order_by(func.count(Task.id).desc()).all()
-    return rows
 
 
 def daily_series(db, days=7):
-    """Completed tasks, leads and published posts per local day, oldest first."""
     today = local_today()
     out = []
     for i in range(days - 1, -1, -1):
@@ -116,26 +125,21 @@ def daily_series(db, days=7):
         out.append({
             "date": d.isoformat(),
             "completed": db.query(Task).filter(Task.status == "Completed", Task.completed_at >= s, Task.completed_at < e).count(),
-            "leads": db.query(Lead).filter(Lead.created_at >= s, Lead.created_at < e).count(),
-            "posts": db.query(Post).filter(Post.status == "Published", Post.published_at >= s, Post.published_at < e).count(),
-            "tickets": db.query(Ticket).filter(Ticket.created_at >= s, Ticket.created_at < e).count(),
+            "leads": db.query(SalesLead).filter(SalesLead.created_at >= s, SalesLead.created_at < e).count(),
+            "proposals": db.query(Proposal).filter(Proposal.sent_at >= s, Proposal.sent_at < e).count(),
+            "content": db.query(Deliverable).filter(Deliverable.created_at >= s, Deliverable.created_at < e).count(),
         })
     return out
 
 
 def agency_summary(db, period="daily"):
     since = day_start_utc() if period == "daily" else day_start_utc(local_today() - timedelta(days=6))
-    tasks_created = db.query(Task).filter(Task.created_at >= since).count()
-    completed = completed_between(db, since).count()
     now_counts = status_counts(db)
-    posts = db.query(Post).filter(Post.status == "Published", Post.published_at >= since).all()
     return {
         "period": period, "since": fmt(since), "generated": fmt(utcnow()),
-        "tasks_created": tasks_created, "tasks_completed": completed,
+        "tasks_created": db.query(Task).filter(Task.created_at >= since).count(),
+        "tasks_completed": completed_between(db, since).count(),
         "in_progress": now_counts["In Progress"], "queued": now_counts["Queued"], "blocked": now_counts["Blocked"],
-        "leads": db.query(Lead).filter(Lead.created_at >= since).count(),
-        "drafts_ready": db.query(Lead).filter(Lead.status == "Draft Ready", Lead.created_at >= since).count(),
-        "posts_published": len(posts), "posts_by_platform": platform_counts(posts),
-        "tickets": tickets_stats(db, since),
+        "sales": sales_stats(db, since), "content": content_stats(db, since),
         "employees": all_employee_stats(db, since),
     }

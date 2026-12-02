@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ c.company }} · Client Portal</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-slate-100 text-slate-800">
+<header class="bg-emerald-800 text-white"><div class="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
+  <div><div class="font-bold">🤝 {{ config.AGENCY_NAME }} · Client Portal</div><div class="text-sm opacity-80">{{ c.company }} · {{ c.plan }}</div></div>
+  <a href="/client/logout" class="text-sm underline">Log out</a></div></header>
+<main class="max-w-6xl mx-auto p-5 space-y-6">
+  <div class="grid sm:grid-cols-4 gap-3">
+    {% for k, v in [("Content delivered", items|length), ("Approved", items|selectattr('status','equalto','Approved')|list|length),
+                    ("Being made now", in_work), ("Member since", fmt(c.onboarded_at, False))] %}
+    <div class="bg-white rounded-xl p-4 shadow-sm"><div class="text-xs text-slate-500">{{ k }}</div><div class="text-xl font-bold">{{ v }}</div></div>{% endfor %}
+  </div>
+  <div class="bg-emerald-50 rounded-xl p-4 text-sm">🔒 We never ask for your Instagram password. Download or copy each piece and post it yourself — or ask us for changes.</div>
+  {% if trend %}<div class="bg-white rounded-xl p-5 shadow-sm"><h2 class="font-semibold">📈 This month's trends for {{ trend.industry }}</h2><p class="text-sm mt-1">{{ trend.summary }}</p></div>{% endif %}
+  <section id="content"><h2 class="font-semibold text-lg mb-3">Your content</h2>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for d in items %}
+    <div class="bg-white rounded-xl shadow-sm p-3">
+      <a href="/content/{{ d.id }}" target="_blank">
+      {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded-lg">
+      {% elif d.kind=='video' %}<div class="h-48 rounded-lg bg-gradient-to-br from-slate-900 to-indigo-600 text-white flex flex-col items-center justify-center"><div class="text-4xl">▶</div><div class="text-sm mt-1">Watch reel + script</div></div>
+      {% else %}<div class="bg-slate-50 rounded-lg p-3 text-sm h-48 overflow-hidden whitespace-pre-line">{{ d.body[:300] }}</div>{% endif %}</a>
+      <div class="text-sm font-medium mt-2">{{ d.title }}</div>
+      <div class="text-xs text-slate-500">{{ d.kind|title }} · {{ fmt(d.delivered_at or d.created_at) }} · <b>{{ d.status }}</b></div>
+      {% if d.status == 'Delivered' %}
+      <form method="post" action="/client/feedback/{{ d.id }}" class="mt-2 space-y-2">
+        <input name="feedback" placeholder="Change request (optional)" class="w-full border rounded px-2 py-1 text-sm">
+        <div class="flex gap-2"><button name="action" value="approve" class="flex-1 bg-emerald-600 text-white rounded py-1 text-sm">✅ Approve</button>
+          <button name="action" value="changes" class="flex-1 border rounded py-1 text-sm">✏️ Request changes</button></div>
+      </form>{% elif d.feedback %}<div class="text-xs mt-1 text-slate-500">Your note: {{ d.feedback }}</div>{% endif %}
+    </div>
+  {% else %}<div class="text-slate-500">Your first content is being made — it will appear here shortly.</div>{% endfor %}
+  </div></section>
+  <section id="messages" class="bg-white rounded-xl shadow-sm p-5">
+    <h2 class="font-semibold mb-3">💬 Messages with your team</h2>
+    <div class="space-y-2 max-h-80 overflow-y-auto mb-3">
+      {% for m in msgs %}<div class="flex {{ 'justify-end' if m.sender=='client' }}"><div class="max-w-[80%] rounded-2xl px-4 py-2 text-sm {{ 'bg-emerald-600 text-white' if m.sender=='client' else 'bg-slate-100' }}">{{ m.content }}<div class="text-[10px] opacity-60">{{ fmt(m.created_at) }}</div></div></div>
+      {% else %}<div class="text-sm text-slate-400">Ask for anything — e.g. "Can you make a reel about our new brunch menu?"</div>{% endfor %}
+    </div>
+    <form method="post" action="/client/message" class="flex gap-2"><input name="message" required class="flex-1 border rounded-lg px-3 py-2" placeholder="Message Haven…"><button class="bg-emerald-600 text-white rounded-lg px-5">Send</button></form>
+  </section>
+</main>
+{% if in_work %}<script>setTimeout(()=>location.reload(), 30000)</script>{% endif %}
+</body></html>

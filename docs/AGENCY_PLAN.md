@@ -1,49 +1,46 @@
-# LocalLift AI — Agency Proposal & Plan
+# LocalLift AI — Agency Plan (v2, after lecturer feedback)
 
-## Proposal (Step 0)
-- **Agency name and type:** LocalLift AI, an autonomous growth agency for local businesses.
-- **Problem and client:** Small local businesses in Riga (cafés, salons, dental clinics, bakeries) have no time or staff for marketing, lead generation or fast customer replies. Our client is the business owner.
-- **Services:**
-  1. Lead discovery from Google Maps
-  2. Personalised outreach drafts
-  3. Social content writing and auto-publishing
-  4. Customer-support replies
-  5. Daily KPI reporting
-- **Why it fits 7+1 AI employees:** each service is a distinct, repeatable daily job with clear inputs and outputs. A Project Manager coordinates them, audits them through a shared ledger and reports to the Boss.
-- **Product:** the Growth Starter Pack, €99/month (lead audit, 3 posts per week, review replies).
+## What changed after the review
+| Lecturer's requirement | Where it is in the system |
+|---|---|
+| 2 sales roles: **Lead Generator** and **Closer** | 🔎 Scout and 🤝 Closer |
+| Lead Generator puts local and international **social-media accounts** into an Excel-like list (name, company, account type, industry, all details) | Instagram search through Apify → **Sales Pipeline** table, the **Leads** tab of the Google Sheet, and the Leads CSV |
+| Closer picks a lead, **researches its social media** and sends a **proposal** | Audit (followers, engagement %, posting frequency, gaps) plus a proposal page; the PM sends it |
+| Client's **YES or NO shows on the dashboard** | YES / NO buttons on the proposal page → shown in the Overview, Pipeline, Lead page, Sheet (green/red) and daily email |
+| 5 more people: **video, content writing, graphics** + **Research Analyst (trends)** | 🎬 Reel, ✍️ Quill, 🎨 Pixel, 📈 Nova, plus 🛟 Haven (onboarding and delivery) |
+| Analyst makes a **trend-based graphic for a found coffee shop** and sends it with the proposal | Nova's trend report → Pixel's sample graphic, attached to each proposal |
+| On YES the lead goes to the **Project Manager** | Haven onboards → Atlas "Kick off new client" → production tasks |
+| **Client onboarding with a client login** | Client Portal (`/client`): content, approve / request changes, messages |
+| **Admin login** shows leads generated, videos and graphics made, and proposals sent by the PM | Boss dashboard: sales and content KPIs, Content Studio, Reports, PDF/CSV |
+| **Command Center**: "new client, make something and send it" | `/boss/command` + "New client" form + chat ("make 2 graphics for …") |
+| Don't take social-media access, only send content | No password fields anywhere; the policy appears on proposals, the portal and every content page |
 
-## Team (inputs → outputs → KPIs)
+## The team (7+1)
+| # | Employee | Role | Inputs → Outputs | Tools | KPI |
+|---|---|---|---|---|---|
+| 1 | 🧭 **Atlas** | Project Manager | Boss commands, Closer's proposals, YES clients → daily plan, sent proposals, kick-offs, ledger, daily email | Postgres, Sheets, Gmail, LiteLLM | Proposals sent, clients won |
+| 2 | 🔎 **Scout** | Lead Generator (Sales) | Niche + city → Instagram business accounts as leads | Apify instagram-search-scraper | Leads / day (local vs intl) |
+| 3 | 🤝 **Closer** | Sales Closer | Leads + trends → social-media audit, score, proposal with sample | Engagement maths, LLM Council | Proposals prepared, YES rate |
+| 4 | 📈 **Nova** | Research Analyst | Industry → trend report (trends, ideas, hooks, colours, live hashtags) | Apify hashtag search, LiteLLM | Trend reports |
+| 5 | ✍️ **Quill** | Content Writer | Brief + trends → ready-to-post captions | LLM Council | Posts written |
+| 6 | 🎨 **Pixel** | Graphic Designer | Brief + trends → 1080×1080 graphics (SVG) | LiteLLM + SVG renderer | Graphics made |
+| 7 | 🎬 **Reel** | Video Creator | Brief + trends → animated 9:16 reel, shot list, voice-over | LiteLLM + reel player | Videos made |
+| 8 | 🛟 **Haven** | Client Success & Onboarding | YES clients, finished content, client messages → portal login, delivery, replies | Portal, Gmail | Clients onboarded, deliveries |
 
-| Employee | Responsibilities | Inputs (from) | Outputs | Tools | KPIs | Reports to → hands to |
-|---|---|---|---|---|---|---|
-| 🧭 **Atlas**, Project Manager | Plans the day, delegates Boss goals, audits the team, syncs the ledger, emails the daily brief, answers chat | Boss goals and chat; all task statuses | Routine tasks, sub-tasks, Sheet rows, daily email | Postgres, Apps Script (Sheets + Gmail), LiteLLM | On-time completion, blocked tasks resolved | Boss → all |
-| 🔎 **Scout**, Lead Researcher | Scrapes Google Maps for local businesses | Query (Atlas/Boss) | Leads (name, category, address, phone, website, rating) | Apify crawler-google-places | Leads per day | Atlas → Closer |
-| 🤝 **Closer**, Sales Strategist | Scores leads, writes outreach drafts (drafts only) | New leads (Scout) | Score, status, draft | Rules + LLM Council | Drafts ready per day | Atlas → Boss |
-| ✍️ **Quill**, Content Writer | Writes LinkedIn and Telegram posts | Brief (Atlas/Boss) | Post drafts | LLM Council | Posts drafted | Atlas → Sentinel |
-| 🛡️ **Sentinel**, QA & Auditor | QAs posts, flags stalled/overdue tasks, reconciles the Sheet, checks integrations | All outputs | Approvals, Blocked flags, re-sync | QA rules | Issues caught | Atlas → Echo |
-| 📣 **Echo**, Publisher | Publishes approved posts | Approved posts (Sentinel) | Telegram and blog posts with links | Telegram Bot API | Posts published per platform | Atlas → Lens |
-| 🛟 **Haven**, Customer Support | Triages tickets, replies, escalates | Website contact form | Resolved/escalated tickets, email replies | LLM Council, Gmail | Tickets resolved/escalated | Atlas → Boss |
-| 📊 **Lens**, Performance Analyst | Computes KPIs, writes the daily report, flags bottlenecks | All tables | Daily report | SQL, LiteLLM/OpenJarvis | Reports generated | Atlas → Boss |
-
-## Workflow diagram
-
+## Workflow
 ```mermaid
-flowchart TD
-  Boss((Boss)) -- assign task / chat --> Atlas[🧭 Atlas<br/>Project Manager]
-  Boss -- assign directly --> Team
-  Atlas -- daily plan & sub-tasks --> Scout & Quill & Haven & Lens & Sentinel
-  subgraph Team[7 employees]
-    Scout[🔎 Scout] -- new leads --> Closer[🤝 Closer]
-    Quill[✍️ Quill] -- drafts --> Sentinel[🛡️ Sentinel] -- approved --> Echo[📣 Echo]
-    Web[Website form] --> Haven[🛟 Haven]
-    Lens[📊 Lens]
-  end
-  Closer -- outreach drafts --> Boss
-  Haven -- escalations --> Boss
-  Echo -- Telegram + Blog --> Public((Public))
-  Team -- status updates --> Ledger[(Neon DB)] --> Sheet[[Google Sheet]]
-  Lens -- KPIs --> Atlas -- daily email --> Boss
+flowchart LR
+  Boss((Boss / Admin)) -- commands, new clients --> Atlas[🧭 Atlas PM]
+  Atlas -- daily plan --> Scout[🔎 Scout<br/>Lead Generator]
+  Scout -- Instagram accounts --> Leads[(Leads table + Sheet)]
+  Leads --> Closer[🤝 Closer<br/>research + proposal]
+  Nova[📈 Nova<br/>trends] --> Pixel[🎨 Pixel] -- sample graphic --> Closer
+  Closer -- proposal --> Atlas -- sends --> Lead((Business))
+  Lead -- YES / NO --> Dashboard[[Admin dashboard]]
+  Lead -- YES --> Haven[🛟 Haven<br/>onboarding] -- portal login --> Client((Client portal))
+  Haven --> Atlas -- kick-off --> Quill[✍️ Quill] & Pixel & Reel[🎬 Reel]
+  Quill & Pixel & Reel -- content --> Haven -- delivers --> Client
 ```
 
-## Task lifecycle
-Queued → In Progress → Completed, or Blocked with a reason. Every transition is written to the database and to the Google Sheet. Sentinel marks any task stuck in progress for more than 20 minutes as Blocked.
+## Proposal sending mode
+`PROPOSAL_MODE=demo` (the default) sends every proposal and login email to the Boss inbox marked **[DEMO → @handle]**, so no unsolicited email goes to real businesses (GDPR). The proposal page and its YES / NO buttons work the same way. `PROPOSAL_MODE=live` emails the lead's public business email when one exists.

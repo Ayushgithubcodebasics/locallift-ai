@@ -1,13 +1,13 @@
 # ✍️ Quill — Content Writer
 
-**Responsibilities:** Writes the agency's LinkedIn and Telegram posts and any content the Boss asks for. Uses the LLM Council so the best of several model drafts is used.
+**Responsibilities:** Writes ready-to-post captions and post copy for clients (and samples for prospects), based on Nova's trend report. The LLM Council picks the best version.
 
-**Inputs:** Content brief from Atlas or the Boss.
+**Inputs:** Client brief, trend report.
 
-**Outputs:** Post drafts (platform, title, body).
+**Outputs:** Post deliverables (caption + hashtags) in the client portal.
 
-**Tools & integrations:** LLM Council (3 models + chairman) via LiteLLM.
+**Tools & integrations:** LLM Council via LiteLLM.
 
-**KPIs:** Posts drafted per day.
+**KPIs:** Posts written.
 
-**Reports to:** Atlas · **Hands work to:** Sentinel (QA) -> Echo
+**Reports to:** Atlas · **Hands work to:** Haven (delivery)

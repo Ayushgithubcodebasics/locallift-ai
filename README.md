@@ -1,19 +1,28 @@
 # 🚀 LocalLift AI — an Autonomous AI Agency
 
-LocalLift AI is a growth agency for small local businesses in Riga (cafés, salons, clinics) that is run by **8 autonomous AI employees**: a Project Manager plus 7 specialists. The agents plan the day, find real leads on Google Maps, write posts and pick the best version with an LLM Council, publish to Telegram and the blog, answer customer emails, report KPIs and audit each other. Every task is mirrored to a **Google Sheet ledger**, and the Boss gets a **daily email**. The Boss runs the business from the **Boss Command Center**, where they can assign tasks, watch the live board, read reports and chat with the PM or any employee.
+LocalLift AI is a social-media growth agency run by **8 autonomous AI employees**:
+- **Sales:** the Lead Generator finds local and international Instagram business accounts. The Closer researches each account and writes a proposal with a free on-trend sample. The Project Manager sends it, and the business answers **YES / NO** on its proposal page.
+- **After a YES:** the client is onboarded with their **own portal login**. The delivery team (Research Analyst, Content Writer, Graphic Designer, Video Creator) produces posts, graphics and reels, and Client Success delivers them.
+- **The Boss / admin** sees everything (leads, proposals sent, YES/NO, graphics and videos made) and can command the team from the **Command Center**.
+- **We never take a client's social-media password.** Clients receive ready-to-post content.
 
-| # | Employee | Role | Main tools | KPI |
+| # | Employee | Team | Role | KPI |
 |---|---|---|---|---|
-| 1 | 🧭 Atlas | Project Manager (Chief of Staff) | Ledger, Google Sheet, Gmail, LiteLLM | tasks delegated, daily email |
-| 2 | 🔎 Scout | Lead Researcher | Apify Google Maps scraper | leads found / day |
-| 3 | 🤝 Closer | Sales & Outbound Strategist | scoring rules, LLM Council | outreach drafts ready |
-| 4 | ✍️ Quill | Content Writer | LLM Council | posts drafted |
-| 5 | 📣 Echo | Social Media Publisher | Telegram Bot API, blog | posts published |
-| 6 | 🛟 Haven | Customer Support | LLM Council, Gmail | tickets resolved / escalated |
-| 7 | 📊 Lens | Performance Analyst | SQL, LiteLLM / OpenJarvis | reports generated |
-| 8 | 🛡️ Sentinel | QA & Technical Auditor | QA rules, ledger reconciliation | issues flagged |
+| 1 | 🧭 Atlas | Management | Project Manager: plans, sends proposals, receives YES clients, daily email | proposals sent |
+| 2 | 🔎 Scout | Sales | Lead Generator: Instagram accounts (local + international) → leads | leads / day |
+| 3 | 🤝 Closer | Sales | Sales Closer: social-media research, proposal with sample, tracks YES/NO | proposals prepared |
+| 4 | 📈 Nova | Delivery | Research Analyst: industry trend reports | trend reports |
+| 5 | ✍️ Quill | Delivery | Content Writer: captions / posts | posts written |
+| 6 | 🎨 Pixel | Delivery | Graphic Designer: 1080×1080 graphics | graphics made |
+| 7 | 🎬 Reel | Delivery | Video Creator: animated reels + scripts | videos made |
+| 8 | 🛟 Haven | Delivery | Client Success: onboarding, portal logins, delivery, messages | clients onboarded |
 
-The full role definitions are in `employees/<name>/ROLE.md`, with install configs in `employees/<name>/.installed.json`. The workflow diagram and agency plan are in `docs/AGENCY_PLAN.md`.
+The full plan, the requirement mapping and the workflow diagram are in `docs/AGENCY_PLAN.md`.
+
+**Logins:**
+- Admin: `/login`
+- Client portal: `/client/login` (credentials are emailed by Haven, or created on the Boss → Clients page)
+- Proposal pages: `/p/<token>`
 
 ## Architecture
 
@@ -30,7 +39,7 @@ Neon Postgres  ◄── single source of truth (tasks, leads, posts, tickets, c
 Apps Script web app ◄── Google Sheet ledger mirror + Gmail daily email + customer replies
 ```
 
-Ledger columns: `Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time`.
+Google Sheet tabs: **Ledger** (every task) and **Leads** (every lead, its stage and the client's YES/NO). Ledger columns: `Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time`.
 
 ## Deploy (all free tiers)
 

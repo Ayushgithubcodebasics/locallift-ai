@@ -1,12 +1,12 @@
 ---
 name: haven-inbox
-description: Triage tickets, reply via council, escalate risky ones.
+description: Onboard YES clients (portal login), deliver content, answer messages.
 ---
 
 # inbox
 
-When: Daily + on every new contact form
+When: Daily + instantly when a client says YES or writes
 
-Triage tickets, reply via council, escalate risky ones.
+Onboard YES clients (portal login), deliver content, answer messages.
 
 Implementation: app/agents.py -> `haven()`; scheduling: app/engine.py.

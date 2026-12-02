@@ -1,46 +1,76 @@
 {% extends "base.html" %}{% block title %}Overview{% endblock %}
 {% block content %}
+{% set sa = summary.sales %}{% set ct = summary.content %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
   <div><h1 class="text-2xl font-bold">Good day, Boss 👋</h1>
-  <p class="text-slate-500 text-sm">Your agency runs itself. Live numbers from the ledger · {{ summary.generated }}</p></div>
+  <p class="text-slate-500 text-sm">Admin view — everything your agency did, live from the ledger · {{ summary.generated }}</p></div>
   <div class="flex gap-2">
-    <a href="/boss/assign" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">➕ Assign task</a>
+    <a href="/boss/command" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">🎯 Command Center</a>
     <form method="post" action="/boss/run-now"><button class="bg-white border px-4 py-2 rounded-lg text-sm">⚡ Run agents now</button></form>
   </div>
 </div>
-<div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-6">
-  {% for label_, val, color in [("In progress", counts["In Progress"], "amber"), ("Queued", counts["Queued"], "indigo"),
-     ("Blocked", counts["Blocked"], "red"), ("Done today", summary.tasks_completed, "green"),
-     ("Leads today", summary.leads, "sky"), ("Posts today", summary.posts_published, "fuchsia")] %}
-  <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-{{color}}-500">
-    <div class="text-xs text-slate-500">{{ label_ }}</div><div class="text-2xl font-bold">{{ val }}</div>
-  </div>{% endfor %}
+
+<h2 class="font-semibold mb-2">💼 Sales today <span class="text-xs text-slate-400 font-normal">(all-time in brackets)</span></h2>
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+  {% for lbl, val, tot, color, href in [
+     ("Leads generated", sa.leads, total.leads, "sky", "/boss/pipeline"),
+     ("Proposals prepared", sa.researched, total.researched, "purple", "/boss/pipeline?stage=Proposal Ready"),
+     ("Proposals sent by PM", sa.proposals_sent, total.proposals_sent, "indigo", "/boss/pipeline?stage=Proposal Sent"),
+     ("Client said YES ✅", sa.yes, total.yes, "green", "/boss/pipeline?stage=Accepted"),
+     ("Client said NO ❌", sa.no, total.no, "red", "/boss/pipeline?stage=Declined"),
+     ("Clients onboarded", sa.clients_onboarded, total.clients_total, "emerald", "/boss/clients")] %}
+  <a href="{{ href }}" class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-{{color}}-500 hover:ring-2 ring-indigo-200">
+    <div class="text-xs text-slate-500">{{ lbl }}</div><div class="text-2xl font-bold">{{ val }} <span class="text-sm text-slate-400">({{ tot }})</span></div>
+  </a>{% endfor %}
 </div>
+
+<h2 class="font-semibold mb-2">🎨 Content produced today</h2>
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+  {% for lbl, val, href in [("Posts written", ct.post, "/boss/content?kind=post"), ("Graphics made", ct.graphic, "/boss/content?kind=graphic"),
+     ("Videos made", ct.video, "/boss/content?kind=video"), ("Trend reports", ct.trend_reports, "/boss/trends"),
+     ("Delivered to clients", ct.delivered, "/boss/clients"), ("Tasks done / blocked", summary.tasks_completed ~ ' / ' ~ counts['Blocked'], "/boss/board")] %}
+  <a href="{{ href }}" class="bg-white rounded-xl p-4 shadow-sm hover:ring-2 ring-indigo-200"><div class="text-xs text-slate-500">{{ lbl }}</div><div class="text-2xl font-bold">{{ val }}</div></a>
+  {% endfor %}
+</div>
+
 <div class="grid lg:grid-cols-3 gap-6">
-  <div class="lg:col-span-2">
-    <h2 class="font-semibold mb-3">Team today</h2>
-    <div class="grid sm:grid-cols-2 gap-3">
-      {% for e in summary.employees %}
-      <a href="/boss/chat/{{ e.key }}" class="bg-white rounded-xl p-4 shadow-sm hover:ring-2 ring-indigo-300 block">
-        <div class="flex justify-between"><div class="font-semibold">{{ e.emoji }} {{ e.name }}</div>
-        <span class="badge {{ 's-InProgress' if e.active else 's-Queued' }}">{{ 'ACTIVE' if e.active else 'idle' }}</span></div>
-        <div class="text-xs text-slate-500">{{ e.title }}</div>
-        <div class="text-sm mt-2">{{ e.kpi_label }}: <b>{{ e.kpi_value }}</b> · done {{ e.completed }} · pending {{ e.pending }}</div>
-      </a>{% endfor %}
+  <div class="lg:col-span-2 space-y-6">
+    <div class="bg-white rounded-xl shadow-sm p-4">
+      <h2 class="font-semibold mb-3">Sales funnel</h2>
+      {% set maxv = [stages.values()|max, 1]|max %}
+      {% for s, v in stages.items() %}
+      <a href="/boss/pipeline?stage={{ s|urlencode }}" class="flex items-center gap-3 text-sm py-1">
+        <span class="w-32">{{ s }}</span><div class="flex-1 bg-slate-100 rounded h-5"><div class="h-5 rounded bg-indigo-500" style="width:{{ (v / maxv * 100)|round }}%"></div></div><b class="w-8 text-right">{{ v }}</b></a>
+      {% endfor %}
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-4">
+      <h2 class="font-semibold mb-3">📩 Latest client answers</h2>
+      {% for p in responses %}{% set l = leads_by_id.get(p.lead_id) %}
+      <div class="flex justify-between text-sm border-b py-2"><a class="underline" href="/boss/leads/{{ p.lead_id }}">@{{ l.handle if l else p.lead_id }} — {{ l.company if l else '' }}</a>
+        <span>{{ 'YES ✅' if p.status=='Accepted' else 'NO ❌' }} · {{ fmt(p.responded_at) }}</span></div>
+      {% else %}<p class="text-sm text-slate-400">No answers yet — proposals show YES / NO buttons to the client.</p>{% endfor %}
+    </div>
+    <div>
+      <h2 class="font-semibold mb-3">Team today</h2>
+      <div class="grid sm:grid-cols-2 gap-3">
+        {% for e in summary.employees %}
+        <a href="/boss/chat/{{ e.key }}" class="bg-white rounded-xl p-4 shadow-sm hover:ring-2 ring-indigo-300 block">
+          <div class="flex justify-between"><div class="font-semibold">{{ e.emoji }} {{ e.name }}</div>
+          <span class="badge {{ 's-InProgress' if e.active else 's-Queued' }}">{{ 'ACTIVE' if e.active else 'idle' }}</span></div>
+          <div class="text-xs text-slate-500">{{ e.title }} · {{ e.group }}</div>
+          <div class="text-sm mt-2">{{ e.kpi_label }}: <b>{{ e.kpi_value }}</b> · done {{ e.completed }} · pending {{ e.pending }}</div>
+        </a>{% endfor %}
+      </div>
     </div>
   </div>
   <div>
     <h2 class="font-semibold mb-3">Live activity</h2>
-    <div class="bg-white rounded-xl shadow-sm divide-y text-sm max-h-[520px] overflow-y-auto">
+    <div class="bg-white rounded-xl shadow-sm divide-y text-sm max-h-[900px] overflow-y-auto">
       {% for a in activity %}
       <div class="p-3 {{ 'bg-red-50' if a.level=='error' else ('bg-amber-50' if a.level=='flag' else '') }}">
         <div class="text-xs text-slate-400">{{ fmt(a.created_at) }} · {{ BY_KEY[a.agent].name if a.agent in BY_KEY else a.agent }}</div>
         <div>{{ a.message[:220] }}</div></div>
-      {% else %}<div class="p-4 text-slate-400">No activity yet — the first heartbeat creates today's plan.</div>{% endfor %}
-    </div>
-    <h2 class="font-semibold mt-6 mb-2">Integrations</h2>
-    <div class="bg-white rounded-xl shadow-sm p-3 text-sm space-y-1">
-      {% for k, v in integrations.items() %}<div class="flex justify-between"><span>{{ k }}</span><span>{{ v if v is string else ('✅' if v else '—') }}</span></div>{% endfor %}
+      {% else %}<div class="p-4 text-slate-400">No activity yet.</div>{% endfor %}
     </div>
   </div>
 </div>

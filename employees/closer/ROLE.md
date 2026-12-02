@@ -1,13 +1,13 @@
-# 🤝 Closer — Sales & Outbound Strategist
+# 🤝 Closer — Sales Closer
 
-**Responsibilities:** Scores every new lead for fit (no website, low rating, few reviews = high need) and writes a personalised outreach draft. Never sends cold email (GDPR) — drafts only.
+**Responsibilities:** Picks up each lead, researches its social media (followers, engagement, posting frequency, content gaps), scores it, writes a personalised proposal with a sample graphic made by Pixel in the industry's current trend style, and hands it to Atlas to send. Tracks the client's YES/NO.
 
-**Inputs:** New leads from Scout.
+**Inputs:** New leads from Scout; trend reports from Nova; sample graphics from Pixel.
 
-**Outputs:** Lead score, status (Draft Ready / Low Fit), outreach draft (best version chosen by LLM Council).
+**Outputs:** Social-media audit, proposal page with YES/NO buttons, lead stage.
 
-**Tools & integrations:** Scoring rules, LiteLLM, LLM Council.
+**Tools & integrations:** Engagement maths, LLM Council (best proposal), proposal pages.
 
-**KPIs:** Leads qualified per day; outreach drafts ready.
+**KPIs:** Leads researched, proposals prepared, YES rate.
 
-**Reports to:** Atlas · **Hands work to:** Boss (approval)
+**Reports to:** Atlas · **Hands work to:** Atlas (sends) -> Client

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ d.title }} · {{ config.AGENCY_NAME }}</title><script src="https://cdn.tailwindcss.com"></script>
+<style>
+.reel{aspect-ratio:9/16;max-height:78vh;position:relative;overflow:hidden;border-radius:24px}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;color:#fff;opacity:0;transition:opacity .5s}
+.scene.on{opacity:1}.scene .big{font-size:clamp(22px,5vh,44px);font-weight:900;line-height:1.1;animation:pop .6s ease}
+@keyframes pop{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.bar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px}.bar i{flex:1;height:3px;background:#ffffff55;border-radius:3px;overflow:hidden}
+.bar i b{display:block;height:100%;width:0;background:#fff}
+</style></head>
+<body class="bg-slate-100 text-slate-800">
+<main class="max-w-5xl mx-auto p-5">
+  <div class="text-sm text-slate-500">🚀 {{ config.AGENCY_NAME }} · {{ d.kind|title }} by {{ BY_KEY[d.agent].emoji if d.agent in BY_KEY }} {{ BY_KEY[d.agent].name if d.agent in BY_KEY else d.agent }}
+    {% if client %}for <b>{{ client.company }}</b>{% elif lead %}— free sample for <b>@{{ lead.handle }}</b>{% endif %} · {{ fmt(d.created_at) }}</div>
+  <h1 class="text-2xl font-bold mb-4">{{ d.title }}</h1>
+  <div class="grid md:grid-cols-2 gap-6 items-start">
+    <div>
+    {% if d.kind == 'graphic' %}
+      <img src="/g/{{ d.id }}.svg" class="w-full rounded-2xl shadow-lg">
+      <a href="/g/{{ d.id }}.svg" download="locallift-graphic-{{ d.id }}.svg" class="inline-block mt-3 bg-indigo-600 text-white rounded px-4 py-2 text-sm">⬇ Download graphic</a>
+    {% elif d.kind == 'video' %}
+      <div class="reel shadow-xl mx-auto bg-black" id="reel">
+        <div class="bar">{% for sc in spec.scenes or [] %}<i><b></b></i>{% endfor %}</div>
+        {% for sc in spec.scenes or [] %}
+        <div class="scene" data-s="{{ sc.seconds or 3 }}" style="background:linear-gradient(160deg,{{ sc.bg_from }},{{ sc.bg_to }})">
+          <div style="font-size:64px">{{ sc.emoji }}</div><div class="big">{{ sc.text }}</div><div class="mt-3 opacity-80">{{ sc.sub }}</div>
+          <div class="absolute bottom-6 text-xs opacity-70">{{ spec.brand }}</div></div>
+        {% endfor %}
+      </div>
+      <button onclick="play()" class="block mx-auto mt-3 bg-indigo-600 text-white rounded-full px-6 py-2 text-sm">▶ Replay</button>
+      <script>
+      const sc=[...document.querySelectorAll('.scene')], bars=[...document.querySelectorAll('.bar b')]; let tm=[];
+      function play(){tm.forEach(clearTimeout);tm=[];let t=0;bars.forEach(b=>{b.style.transition='none';b.style.width='0'});
+        sc.forEach((s,i)=>{const d=+s.dataset.s*1000;tm.push(setTimeout(()=>{sc.forEach(x=>x.classList.remove('on'));s.classList.add('on');
+          const b=bars[i];b.style.transition='width '+d+'ms linear';requestAnimationFrame(()=>b.style.width='100%');
+          const big=s.querySelector('.big');big.style.animation='none';big.offsetHeight;big.style.animation='';},t));t+=d;});
+        tm.push(setTimeout(play,t+800));}
+      play();
+      </script>
+    {% else %}
+      <div class="bg-white rounded-2xl shadow p-6 whitespace-pre-line">{{ d.body }}</div>
+    {% endif %}
+    </div>
+    <div class="space-y-4 text-sm">
+      {% if d.kind == 'video' %}
+        <div class="bg-white rounded-xl p-4"><b>🎬 Shot list</b><ol class="list-decimal ml-5 mt-1">{% for sc in spec.scenes or [] %}<li>{{ sc.seconds }}s — {{ sc.shot or sc.text }}</li>{% endfor %}</ol></div>
+        <div class="bg-white rounded-xl p-4"><b>🎙 Voice-over</b><p class="mt-1 whitespace-pre-line">{{ spec.voiceover }}</p></div>
+        <div class="bg-white rounded-xl p-4"><b>Caption</b><p class="mt-1 whitespace-pre-line">{{ spec.caption }}</p><div class="text-xs text-slate-500 mt-2">Music mood: {{ spec.music_mood }}</div></div>
+      {% elif d.kind == 'graphic' %}
+        <div class="bg-white rounded-xl p-4"><b>Caption</b><p class="mt-1 whitespace-pre-line">{{ d.body }}</p></div>
+      {% else %}
+        <div class="bg-white rounded-xl p-4"><b>Format:</b> {{ spec.format }}<br><b>Best time to post:</b> {{ spec.best_time }}<br><b>Photo idea:</b> {{ spec.image_idea }}</div>
+      {% endif %}
+      {% if spec.trend_used %}<div class="bg-indigo-50 rounded-xl p-4">📈 <b>Trend used:</b> {{ spec.trend_used }}</div>{% endif %}
+      <div class="text-xs text-slate-500">🔒 Ready to post — LocalLift AI never needs your social-media password.</div>
+    </div>
+  </div>
+</main></body></html>

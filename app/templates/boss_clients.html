@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Clients{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">🤝 Clients</h1>
+<p class="text-slate-500 text-sm mb-4">Every lead who says YES is onboarded by 🛟 Haven with their own portal login. We never take social-media passwords — clients receive content and post it themselves.</p>
+{% if new_pw %}<div class="bg-amber-50 border border-amber-300 rounded-xl p-4 mb-4 text-sm">🔑 Portal login for <b>{{ new_pw.company }}</b> — URL <code>{{ config.PUBLIC_BASE_URL }}/client/login</code> · email <code>{{ new_pw.email }}</code> · password <code>{{ new_pw.password }}</code> <span class="text-slate-500">(shown once — copy it now)</span></div>{% endif %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-x-auto">
+    <table class="w-full text-sm"><thead class="bg-slate-50 text-left"><tr><th class="p-2">Client</th><th class="p-2">Industry</th><th class="p-2">Portal login</th>
+      <th class="p-2">Onboarded</th><th class="p-2">Posts / Graphics / Videos</th><th class="p-2"></th></tr></thead><tbody>
+    {% for c in clients %}<tr class="border-t">
+      <td class="p-2"><b>{{ c.company }}</b>{% if c.handle %}<div class="text-xs text-slate-500">@{{ c.handle }}</div>{% endif %}{% if c.lead_id %}<a class="text-xs underline" href="/boss/leads/{{ c.lead_id }}">from lead L-{{ '%04d'|format(c.lead_id) }}</a>{% endif %}</td>
+      <td class="p-2">{{ c.industry }}</td><td class="p-2 text-xs">{{ c.email }}<div class="text-slate-400">last login {{ fmt(c.last_login_at) or 'never' }}</div></td>
+      <td class="p-2">{{ fmt(c.onboarded_at) }}</td>
+      <td class="p-2">{{ counts[c.id].post }} / {{ counts[c.id].graphic }} / {{ counts[c.id].video }}</td>
+      <td class="p-2 text-xs space-y-1"><a class="block underline" href="/boss/content?client={{ c.id }}">content</a>
+        <form method="post" action="/boss/clients/{{ c.id }}/reset"><button class="underline text-slate-500">new password</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="p-6 text-center text-slate-400">No clients yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <form method="post" action="/boss/clients/new" class="bg-white rounded-xl shadow-sm p-5 space-y-3 text-sm">
+    <h2 class="font-semibold">➕ New client (Boss)</h2>
+    <p class="text-xs text-slate-500">"This is a new client — make something and send it." Creates the portal login and Atlas starts production immediately (trend report, 3 posts, 2 graphics, 1 reel).</p>
+    <input name="company" required placeholder="Company name" class="w-full border rounded px-3 py-2">
+    <input name="email" type="email" required placeholder="Client email (portal login)" class="w-full border rounded px-3 py-2">
+    <input name="industry" placeholder="Industry, e.g. coffee shop" class="w-full border rounded px-3 py-2">
+    <input name="handle" placeholder="Instagram handle (optional)" class="w-full border rounded px-3 py-2">
+    <button class="w-full bg-indigo-600 text-white rounded py-2 font-semibold">Create client & start production</button>
+  </form>
+</div>
+{% endblock %}
