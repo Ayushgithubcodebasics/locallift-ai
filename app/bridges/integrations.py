@@ -78,6 +78,56 @@ def apify_google_maps(query: str, max_places: int = None) -> list:
 
 
 # ---------------- Apify: Instagram search (social-media leads + hashtags) ----------------
+def _req(method, url, tries=4, **kw):
+    """HTTP call that retries on network errors / timeouts / 5xx (Apify sometimes answers slowly)."""
+    import time
+    last = None
+    for i in range(tries):
+        try:
+            r = requests.request(method, url, timeout=kw.pop("timeout", 90), **kw)
+            if r.status_code < 500:
+                return r
+            last = RuntimeError(f"HTTP {r.status_code}: {r.text[:150]}")
+        except requests.RequestException as e:
+            last = e
+        time.sleep(5 * (i + 1))
+    raise RuntimeError(f"Apify not reachable after {tries} tries: {last}")
+
+
+def _apify_run(actor: str, body: dict, max_wait=600) -> list:
+    """Start an Apify actor run, poll until it finishes (or times out) and return the dataset items.
+    Partial results from a timed-out run are still returned. Network hiccups are retried."""
+    import time
+    if not config.APIFY_TOKEN:
+        raise RuntimeError("APIFY_TOKEN not configured")
+    base = "https://api.apify.com/v2"
+    r = _req("POST", f"{base}/acts/{actor}/runs?token={config.APIFY_TOKEN}&timeout={max_wait}", json=body)
+    if r.status_code >= 400:
+        raise RuntimeError(f"Apify start HTTP {r.status_code}: {r.text[:200]}")
+    run = r.json()["data"]
+    run_id, dataset = run["id"], run["defaultDatasetId"]
+    status = run.get("status")
+    deadline = time.time() + max_wait + 60
+    while status in ("READY", "RUNNING") and time.time() < deadline:
+        time.sleep(10)
+        try:
+            status = _req("GET", f"{base}/actor-runs/{run_id}?token={config.APIFY_TOKEN}").json()["data"]["status"]
+        except Exception:
+            continue  # keep polling; a slow status reply must not fail the whole search
+    items = _req("GET", f"{base}/datasets/{dataset}/items?token={config.APIFY_TOKEN}&clean=true").json()
+    items = [i for i in items if isinstance(i, dict) and not i.get("error")] if isinstance(items, list) else []
+    if not items and status not in ("SUCCEEDED",):
+        raise RuntimeError(f"Apify run {run_id} ended with status {status} and no results")
+    return items
+
+
+def apify_google_maps(query: str, max_places: int = None) -> list:
+    return _apify_run(config.APIFY_ACTOR, {
+        "searchStringsArray": [query], "maxCrawledPlacesPerSearch": max_places or config.APIFY_MAX_PLACES,
+        "language": "en", "skipClosedPlaces": True, "scrapePlaceDetailPage": False})
+
+
+# ---------------- Apify: Instagram search (social-media leads + hashtags) ----------------
 def _apify_run(actor: str, body: dict, max_wait=600) -> list:
     """Start an Apify actor run, poll until it finishes (or times out) and return the dataset items.
     Partial results from a timed-out run are still returned."""
