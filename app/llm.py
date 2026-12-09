@@ -52,6 +52,9 @@ def available(model: str) -> bool:
 
 def _call(model, messages, temperature, max_tokens):
     key, base, name = _provider(model)
+    # Newer Gemini models spend part of the budget on hidden "thinking"; give enough room so replies aren't cut off.
+    if model.startswith("gemini/"):
+        max_tokens = max(max_tokens, 8192)
     if _litellm is not None:
         kwargs = dict(messages=messages, temperature=temperature, max_tokens=max_tokens, timeout=90, num_retries=0)
         if model.startswith("jarvis/"):
@@ -135,8 +138,24 @@ def extract_json(text):
 
 
 def ask_json(system, user, **kw):
-    text = ask(system, user + "\n\nReply with valid JSON only, no commentary.", temperature=0.3, **kw)
-    return extract_json(text)
+    """Ask for JSON; if the reply is cut off or not valid JSON, retry (stricter prompt, then next model)."""
+    kw.setdefault("max_tokens", 3000)
+    last_err, last_text = None, ""
+    prompts = [user + "\n\nReply with valid JSON only, no commentary.",
+               user + "\n\nIMPORTANT: reply with ONE complete, valid, compact JSON object only. Keep every text value "
+                      "short (max 25 words). No markdown, no explanation."]
+    for attempt, prompt in enumerate(prompts + [prompts[1]]):
+        models = None
+        if attempt == 2:  # last try: skip the first model in the chain
+            models = config.LLM_MODELS[1:] or config.LLM_MODELS
+        try:
+            last_text = ask(system, prompt, temperature=0.2, models=models, **kw)
+            return extract_json(last_text)
+        except LLMError:
+            raise
+        except Exception as e:
+            last_err = e
+    raise ValueError(f"model did not return valid JSON after 3 tries ({last_err}); last reply started: {last_text[:120]!r}")
 
 
 # ---------------- LLM Council (karpathy/llm-council) ----------------

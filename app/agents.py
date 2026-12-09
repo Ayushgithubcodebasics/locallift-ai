@@ -334,11 +334,15 @@ def make_deliverable(db, kind, task, brief="", client_id=None, lead_id=None, pro
                   '"best_time":"best day/time to post","image_idea":"what the photo should show","trend_used":"..."}')
         agent = "quill"
     try:
-        res = llm.council(prompt, system_prompt(agent), json_output=True, max_tokens=1600) \
-            if (kind == "post" and use_council) \
-            else {"final": llm.ask(system_prompt(agent), prompt + "\nReply with valid JSON only.", max_tokens=1600,
-                                   temperature=0.7)}
-        spec = llm.extract_json(res["final"])
+        if kind == "post" and use_council:
+            res = llm.council(prompt, system_prompt(agent), json_output=True, max_tokens=2500)
+            try:
+                spec = llm.extract_json(res["final"])
+            except Exception:
+                spec, res = llm.ask_json(system_prompt(agent), prompt), {}
+        else:
+            res = {}
+            spec = llm.ask_json(system_prompt(agent), prompt)
     except Exception as e:
         raise Blocked(f"Could not create {kind} (LLM error): {e}")
     if not isinstance(spec, dict):
@@ -364,7 +368,7 @@ def make_deliverable(db, kind, task, brief="", client_id=None, lead_id=None, pro
     else:
         tags = spec.get("hashtags") or []
         body = str(spec.get("caption", "")) + ("\n\n" + " ".join("#" + str(t).lstrip("#") for t in tags) if tags else "")
-    if res.get("stage1"):
+    if res and res.get("stage1"):
         task.council_json = json.dumps(res)[:60000]
     d = Deliverable(client_id=client_id, lead_id=lead_id, proposal_id=proposal_id, kind=kind,
                     title=str(spec.get("title") or f"{kind.title()} for {b['brand']}")[:290], body=body[:8000],
