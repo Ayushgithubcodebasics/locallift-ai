@@ -308,7 +308,8 @@ def make_deliverable(db, kind, task, brief="", client_id=None, lead_id=None, pro
                      use_council=True):
     b = _brand_for(db, client_id, lead_id)
     tr = latest_trend(db, b["industry"])
-    ctx = (f"Brand: {b['brand']} (@{b['handle']})\nIndustry: {b['industry']}\nAbout: {b['about']}\n"
+    ctx = (f"Brand: {b['brand']}\nIndustry: {b['industry']}\nAbout: {b['about']}\n"
+           "Use only documented services and facts. No invented services, offers, prices, guarantees or handles. If facts are sparse, write an educational tip or an invitation to ask a question.\n"
            f"Brief: {brief or 'On-trend content for this week'}\n{trend_text(tr)}")
     if kind == "graphic":
         prompt = (ctx + "\n\nDesign ONE 1080x1080 Instagram graphic following the current trend. "
@@ -476,7 +477,7 @@ def research_lead(db, lead, task, use_council=False):
     try:
         audit = llm.ask_json(system_prompt("nova"), facts + "\n\nAudit this business's online and social-media presence (missing data is unknown; never claim an account is inactive without evidence). "
                              'JSON: {"summary":"2 sentences","strengths":["..."],"gaps":["..."],'
-                             '"opportunities":["3 concrete things we would do"],"fit":"high|medium|low"}', max_tokens=900)
+                             '"opportunities":["3 concrete ideas using only still images and captions"],"fit":"high|medium|low"}', max_tokens=900)
     except Exception as e:
         raise Blocked(f"LLM unavailable for lead research: {e}")
     if not isinstance(audit, dict):
@@ -493,7 +494,7 @@ def research_lead(db, lead, task, use_council=False):
     caption = make_deliverable(db, "post", task, brief=f"Write the matching sample caption for {sample.title}: {sample.body}. Research: {lead.research_summary}", lead_id=lead.id, status="Sample", use_council=False)
     q = (facts + f"\nSample caption: {caption.body}\n" + f"\n\nAudit: {json.dumps(audit)}\nWe made a free sample graphic: '{sample.title}'.\n\n"
          "Write a short, warm, personalised proposal (max 220 words) from LocalLift AI to this business: one real "
-         "observation from the audit, what we will do (3 bullets), mention the free sample design and Studio plan (five graphics and five captions per week, no prices in the letter), "
+         "observation from the audit, what we will do (3 bullets limited to static graphics and captions, no videos or unverifiable claims), mention the free sample design and Studio plan (five graphics and five captions per week, no prices in the letter), "
          "that we never need their password, "
          "and ask them to click YES on the proposal page to start. Plain text, no placeholders like [Name].")
     try:
@@ -541,6 +542,10 @@ def closer(db, task):
         return "No new leads to research right now.", ""
     out = []
     for i, l in enumerate(leads):
+        existing=db.query(Proposal).filter_by(lead_id=l.id,status="Ready").first()
+        if existing:
+            out.append(f"Draft #{existing.id} already awaits review at {config.PUBLIC_BASE_URL}/boss/offers/{existing.id}")
+            continue
         l.score = l.score or lead_score(l)
         p = research_lead(db, l, task, use_council=bool(config.COUNCIL_MODELS) and (i == 0))
         out.append(f"@{l.handle}: researched (score {l.score}) -> proposal #{p.id} ready with sample graphic "

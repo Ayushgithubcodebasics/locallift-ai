@@ -116,6 +116,13 @@ def packet(db, p, lead, offer):
     pdf.block(offer.caption if offer else d.body)
     if pdf.get_y() > 202:
         pdf.add_page()
+    if p.sent_at and p.sent_by != "Boss":
+        pdf.block("Original terms", 15, True)
+        pdf.block(f"{p.package}   •   {p.price}")
+        pdf.block(
+            "This is an archive copy. Confirm current packages with the agency before registering."
+        )
+        return bytes(pdf.output())
     pdf.block("Studio  /  Choose your term", 15, True)
     pdf.block(
         "Five original graphics and five captions per full week. One pair each weekday, starting on activation. Request edits in your portal."

@@ -61,7 +61,7 @@ def guard(request):
 def home(request: Request):
     db = SessionLocal()
     try:
-        work = db.query(Deliverable).filter(Deliverable.kind == "graphic", Deliverable.client_id == None).order_by(Deliverable.id.desc()).limit(6).all()
+        work = db.query(Deliverable).join(Proposal,Proposal.id==Deliverable.proposal_id).filter(Deliverable.kind == "graphic", Deliverable.client_id == None, Proposal.sent_at != None).order_by(Deliverable.id.desc()).limit(6).all()
         return render(request, "public_home.html", work=work, sent=request.query_params.get("sent"))
     finally:
         db.close()
@@ -127,6 +127,10 @@ def graphic(request:Request, did: int):
     db = SessionLocal()
     try:
         d = db.get(Deliverable, did)
+        if d and d.lead_id and not is_boss(request) and not d.client_id:
+            linked=db.get(Proposal,d.proposal_id) if d.proposal_id else None
+            if not linked or not linked.sent_at:
+                return Response(status_code=404)
         if d and d.client_id and not is_boss(request) and (request.session.get("client_id") != d.client_id or not d.delivered_at):
             return Response(status_code=404)
         if not d or d.kind != "graphic":
@@ -148,6 +152,10 @@ def content_view(request: Request, did: int):
     db = SessionLocal()
     try:
         d = db.get(Deliverable, did)
+        if d and d.lead_id and not is_boss(request) and not d.client_id:
+            linked=db.get(Proposal,d.proposal_id) if d.proposal_id else None
+            if not linked or not linked.sent_at:
+                return Response(status_code=404)
         if d and d.client_id and not is_boss(request) and (request.session.get("client_id") != d.client_id or not d.delivered_at):
             return Response(status_code=404)
         if not d:

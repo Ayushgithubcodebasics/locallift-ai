@@ -3,7 +3,7 @@
 <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
   <div><h1 class="text-2xl font-bold">💼 Sales Pipeline</h1>
   <p class="text-slate-500 text-sm">Scout finds leads → Nova, Quill and Pixel prepare samples → Closer drafts → Boss reviews and sends</p></div>
-  <div class="flex gap-2 text-sm">
+  <div class="flex flex-wrap gap-2 text-sm">
     <a class="bg-white border rounded px-3 py-2" href="/boss/reports/export.csv?kind=leads">⬇ Leads (Excel/CSV)</a>
     <a class="bg-white border rounded px-3 py-2" href="/boss/reports/export.csv?kind=proposals">⬇ Proposals CSV</a>
     {% if config.SHEET_URL %}<a class="bg-white border rounded px-3 py-2" target="_blank" href="{{ config.SHEET_URL }}">📗 Leads tab in Sheet</a>{% endif %}
@@ -29,7 +29,7 @@
 {% for l in leads %}{% set p = props.get(l.id) %}
 <tr class="border-t hover:bg-slate-50 cursor-pointer" onclick="location='/boss/leads/{{ l.id }}'">
   <td class="p-2"><div class="font-mono text-xs text-slate-400">L-{{ '%04d'|format(l.id) }} · {{ l.platform }}</div>{{ "@" if l.platform=="Instagram" }}{{ l.handle }}</td>
-  <td class="p-2">{{ l.company }}</td><td class="p-2">{{ l.account_type }}</td><td class="p-2">{{ l.industry }}</td>
+  <td class="p-2"><a class="font-medium text-indigo-800" href="/boss/leads/{{l.id}}">{{l.company}}</a>{% if p and p.status=='Ready' %}<a onclick="event.stopPropagation()" class="block my-1 font-semibold text-xs text-indigo-700 underline" href="/boss/offers/{{p.id}}">Review & send #{{p.id}}</a>{% endif %}</td><td class="p-2">{{ l.account_type }}</td><td class="p-2">{{ l.industry }}</td>
   <td class="p-2">{{ l.followers if l.followers is not none else '—' }}</td>
   <td class="p-2">{{ '%.2f'|format(l.engagement_rate) if l.engagement_rate is not none else '—' }}</td>
   <td class="p-2">{{ l.region }}<div class="text-xs text-slate-400">{{ l.location }}</div></td>

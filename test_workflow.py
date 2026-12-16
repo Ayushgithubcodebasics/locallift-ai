@@ -61,6 +61,8 @@ with SessionLocal() as db:
     assert not mail
     p = db.get(Proposal, 1)
     token = p.token
+    graphic = db.query(Deliverable).filter_by(proposal_id=1, kind="graphic").one()
+    assert u.get(f"/art/{graphic.id}.png").status_code == 404
     assert u.get("/p/" + token).status_code == 404
     assert u.post("/p/" + token + "/respond", data={"answer": "yes"}).status_code == 409
 for path in [
@@ -83,11 +85,13 @@ for path in [
 print("PASS pages and draft privacy")
 rates = {"eur1": "99", "eur3": "279", "eur6": "534", "eur12": "996"}
 assert b.post("/boss/rates", data=rates).status_code == 200
+assert u.post("/boss/rates", data=rates).status_code == 403
 assert (
     b.post(
         "/boss/offers/1/edit",
         data=dict(
             address="correct@example.org",
+            headline="Morning rye",
             summary="Local bakery in Riga.",
             ideas="Show the morning bake",
             title=p.title,
@@ -98,6 +102,14 @@ assert (
     ).status_code
     == 200
 )
+
+
+assert "Morning rye" in b.get("/boss/offers/1").text
+with SessionLocal() as db:
+    t = Task(
+        agent="atlas", title="Review and send proposals", routine_key="day:atlas:send"
+    )
+    assert "Only the Boss" in agents.atlas(db, t)[0] and not mail
 
 
 def send(i):
@@ -121,6 +133,8 @@ assert (
 )
 if os.getenv("SAMPLE_PATH"):
     Path(os.environ["SAMPLE_PATH"]).write_bytes(data)
+assert u.get(f"/art/{graphic.id}.png").status_code == 200
+assert b.post("/boss/offers/1/edit", data={"title": "changed"}).status_code == 409
 print("PASS approval, failed mail, demo routing, PDF, duplicate send")
 assert (
     b.post(

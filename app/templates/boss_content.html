@@ -17,7 +17,7 @@
     {% else %}<div class="bg-slate-50 rounded-lg p-3 text-sm h-48 overflow-hidden whitespace-pre-line">{{ d.body[:330] }}</div>{% endif %}
     <div class="mt-2 text-sm font-medium">{{ d.title }}</div>
     <div class="text-xs text-slate-500">{{ BY_KEY[d.agent].emoji if d.agent in BY_KEY }} {{ BY_KEY[d.agent].name if d.agent in BY_KEY else d.agent }} · {{ d.kind }} · {{ fmt(d.created_at) }}</div>
-    <div class="text-xs mt-1">For: <b>{{ c.company if c else ('prospect @' ~ l.handle if l else 'LocalLift AI') }}</b> · <span class="badge {{ 's-Completed' if d.status in ('Delivered','Approved') else ('s-Blocked' if d.status=='Changes requested' else 's-Queued') }}">{{ d.status }}</span></div>
+    <div class="text-xs mt-1">For: <b>{{ c.company if c else ('prospect · ' ~ l.company if l else 'LocalLift AI') }}</b> · <span class="badge {{ 's-Completed' if d.status in ('Delivered','Approved') else ('s-Blocked' if d.status=='Changes requested' else 's-Queued') }}">{{ d.status }}</span></div>
   </a>
 {% else %}<div class="text-slate-400">No content yet.</div>{% endfor %}
 </div>

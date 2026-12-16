@@ -17,7 +17,7 @@
   <div class="text-sm mt-3"><b>Bio:</b> {{ l.bio or '—' }}</div>
   <div class="text-sm mt-1"><b>Website:</b> {{ l.website or '—' }} · <b>Email:</b> {{ l.email or '—' }} · <b>Source:</b> {{ l.source }}</div>
   <form method="post" action="/boss/leads/{{ l.id }}/action" class="flex flex-wrap gap-2 mt-4 text-sm">
-    <button name="action" value="research" class="border rounded px-3 py-1">🤝 Research & prepare proposal now</button>
+    {% if props and props[-1].status=='Ready' %}<a class="bg-indigo-700 text-white rounded-lg px-4 py-2" href="/boss/offers/{{props[-1].id}}">Review & send #{{props[-1].id}}</a>{% else %}<button name="action" value="research" class="border rounded px-3 py-1">🤝 Research & prepare proposal now</button>{% endif %}
 
 
 

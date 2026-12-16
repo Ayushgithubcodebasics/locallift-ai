@@ -6,12 +6,12 @@
 {% elif order and order.end and order.end>today %}
 <div class="bg-emerald-50 p-4 rounded-lg text-emerald-900"><b>{{order.state}} · €{{'%.2f'|format(order.cents/100)}}</b> · Active from {{order.start}} until {{order.end}} (exclusive). {% if order.state=='Demo paid' %}Simulated payment only.{% endif %}</div>
 {% else %}
-<p class="text-sm font-medium text-amber-800">Course demo · Test checkout simulates payment. No money or card details are collected.</p>
+{% if config.PROPOSAL_MODE!='live' %}<p class="text-sm font-medium text-amber-800">Course demo · Test checkout simulates payment. No money or card details are collected.</p>{% endif %}
 <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
 {% for m,cents in rates.items() %}<form method="post" action="/client/checkout" class="border rounded-xl p-4 hover:border-emerald-700">
 <input type="hidden" name="months" value="{{m}}"><input type="hidden" name="amount" value="{{cents}}">
 <h3 class="font-bold">{{m}} month{{'s' if m!=1}}</h3>
 <p class="mt-4"><b class="text-2xl">€{{'%.2f'|format(cents/100)}}</b> total</p><p class="text-sm text-slate-500">€{{'%.2f'|format(cents/100/m)}} / month</p>
-<button name="method" value="demo" class="block rounded-lg text-white bg-emerald-800 w-full py-2 mt-4">Simulate payment</button>
+{% if config.PROPOSAL_MODE!='live' %}<button name="method" value="demo" class="block rounded-lg text-white bg-emerald-800 w-full py-2 mt-4">Simulate payment</button>{% endif %}
 <button name="method" value="manual" class="text-sm underline w-full mt-3">Request manual payment</button></form>{% endfor %}</div>
 {% endif %}</section>

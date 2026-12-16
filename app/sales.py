@@ -129,16 +129,19 @@ async def save(request: Request, pid: int):
         o = offer_for(db, p, l)
         addr = f.get("address", "").strip().lower()
         check(
-            len(addr) <= 200
+            not addr
+            or len(addr) <= 200
             and re.fullmatch(r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", addr),
             "Enter one valid client email",
         )
-        l.email = o.address = addr
+        if addr:
+            l.email = addr
+        o.address = addr
         p.title, p.body, o.caption = [
             f[k].strip() for k in ("title", "body", "caption")
         ]
         check(
-            0 < len(p.title) <= 250
+            0 < len(p.title) <= 300
             and not re.search(r"[\r\n]", p.title)
             and 0 < len(p.body) <= 6000
             and 0 < len(o.caption) <= 2000,
@@ -153,6 +156,27 @@ async def save(request: Request, pid: int):
         sample = db.query(Deliverable).filter_by(proposal_id=p.id, kind="post").first()
         if sample:
             sample.body = o.caption
+        art = db.query(Deliverable).filter_by(proposal_id=p.id, kind="graphic").first()
+        if art:
+            spec = json.loads(art.spec_json)
+            for name in ("headline", "subline", "cta"):
+                if name in f:
+                    spec[name] = f[name].strip()[:200]
+            check(spec.get("headline"), "The graphic needs a headline")
+            spec["caption"] = o.caption
+            art.spec_json = json.dumps(spec)
+            art.body = o.caption
+            art.title = str(spec["headline"])[:290]
+            if sample:
+                sample.title = art.title + " · Caption"
+                sample.spec_json = json.dumps(
+                    dict(
+                        caption=o.caption,
+                        format="Single image",
+                        image_idea=art.title,
+                        best_time="Choose a time based on account insights",
+                    )
+                )
         o.prices = json.dumps(read_rates(f))
         quote(p, o)
         o.reference = secrets.token_hex(16)
@@ -195,6 +219,13 @@ def dispatch(
         l = db.get(SalesLead, p.lead_id)
         demo = config.PROPOSAL_MODE != "live"
         to = config.BOSS_EMAIL if demo else o.address
+        check(
+            len(o.address) <= 200
+            and re.fullmatch(
+                r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", o.address
+            ),
+            "Save one valid client email first",
+        )
         check(to and confirm == to, "Recipient changed. Review again.")
         data = packet(db, p, l, o)
         if (
@@ -275,7 +306,7 @@ def decide(db, p, answer, note):
     l = db.get(SalesLead, p.lead_id)
     o = offer_for(db, p, l)
     if not o.address:
-        o.address = f"demo-{p.id}@example.org" if p.demo else p.sent_to
+        o.address = f"demo-{p.id}@example.org" if p.demo else p.sent_to.lower()
     p.status = l.stage = "Accepted" if answer == "yes" else "Declined"
     p.responded_at, p.response_note = utcnow(), note[:1000]
     db.commit()
@@ -390,6 +421,10 @@ def checkout(
         check(
             c and months in plans.TERMS and method in ("demo", "manual"),
             "Invalid selection",
+        )
+        check(
+            method != "demo" or config.PROPOSAL_MODE != "live",
+            "Simulated checkout is disabled for live outreach",
         )
         order = plans.current(db, c.id)
         check(

@@ -22,13 +22,11 @@
   {% if audit %}<section class="bg-white rounded-xl shadow-sm p-6">
     <h2 class="font-bold text-lg mb-2">Business research</h2>
     <p class="mb-3">{{ audit.summary }}</p>
-    <div class="grid md:grid-cols-3 gap-4 text-sm">
-      {% for t, key in [("✅ What works","strengths"),("⚠️ What's missing","gaps"),("🚀 What we'll do","opportunities")] %}
-      <div class="bg-slate-50 rounded-lg p-3"><b>{{ t }}</b><ul class="list-disc ml-5 mt-1">{% for x in audit.get(key, []) %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endfor %}
-    </div>
+    <h3 class="font-semibold">Proposed improvements</h3>
+    <ul class="list-disc ml-5 mt-1">{% for x in audit.get('opportunities') or [] %}<li>{{ x }}</li>{% endfor %}</ul>
   </section>{% endif %}
   {% if samples %}<section class="bg-white rounded-xl shadow-sm p-6">
-    <h2 class="font-bold text-lg mb-3">🎁 Free samples we made for you (based on what's trending in your industry)</h2>
+    <h2 class="font-bold text-lg mb-3">🎁 Your creative samples</h2>
     <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
     {% for d in samples %}<a href="/content/{{ d.id }}" target="_blank" class="block border rounded-lg p-2 hover:ring-2 ring-indigo-200">
       {% if d.kind=='graphic' %}<img src="/art/{{ d.id }}.png" class="w-full rounded">{% else %}<div class="h-40 flex items-center justify-center text-5xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
@@ -36,7 +34,7 @@
     </div>
   </section>{% endif %}
   <section class="bg-white rounded-xl shadow-sm p-6">
-    {% if o or not p.sent_at %}<h2 class="font-bold text-lg">Studio · five graphics and five captions per week</h2>
+    {% if not p.sent_at or p.sent_by=='Boss' %}<h2 class="font-bold text-lg">Studio · five graphics and five captions per week</h2>
     <p>One pair every weekday after activation. Review and request changes in your portal. We never need social-media passwords.</p>
     <div class="grid sm:grid-cols-4 gap-2 my-3">{% for m,cents in rates.items() %}<div class="bg-indigo-50 rounded p-3">{{m}} month{{'s' if m!=1}}<br><b>€{{'%.2f'|format(cents/100)}} total</b></div>{% endfor %}</div>
     {% if o %}<p class="whitespace-pre-line mb-4">{{o.caption}}</p>{% endif %}

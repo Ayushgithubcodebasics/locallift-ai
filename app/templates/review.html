@@ -11,26 +11,32 @@
 <fieldset class="space-y-4" {{ 'disabled' if not draft }}>
 {% if audit.template %}<p class="bg-amber-100 p-3">The writing service was unavailable. Review this template letter carefully.</p>{% endif %}
 <h2 class="font-bold text-lg">{{'Edit proposal' if draft else 'Proposal record'}}</h2>
-<label class="block text-sm">Client email<input required type="email" name="address" value="{{ addr or '' }}" class="block w-full border p-3 rounded-lg" placeholder="name@company.com"></label>
-<label class="block text-sm">Email subject<input required name="title" maxlength="250" class="block w-full border p-3 rounded-lg" value="{{p.title}}"></label>
-{% for name,label,value,rows in [('summary','Nova · Business research',audit.summary,4),('ideas','Opportunities · one per line, up to three',audit.opportunities|default([])|join('\n'),4),('body','Closer · Proposal letter',p.body,12),('caption','Quill · Sample caption',o.caption if o else d.body,6)] %}
-<label class="block text-sm">{{label}}<textarea required name="{{name}}" rows="{{rows}}" class="block border p-3 w-full rounded-lg">{{value or ''}}</textarea></label>
+<label class="block text-sm">Client email · required to send<input type="email" name="address" maxlength="200" value="{{ addr or '' }}" class="block w-full border p-3 rounded-lg" placeholder="Enter the verified address before sending"></label>
+<label class="block text-sm">Email subject<input required name="title" maxlength="300" class="block w-full border p-3 rounded-lg" value="{{p.title}}"></label>
+{% for name,label,value,rows in [('summary','Nova · Business research',audit.summary,4),('ideas','Opportunities · one per line, up to three',audit.opportunities|default([],true)|join('\n'),4),('body','Closer · Proposal letter',p.body,12),('caption','Quill · Sample caption',o.caption if o else d.body,6)] %}
+<label class="block text-sm">{{label}}<textarea required name="{{name}}" rows="{{rows}}" maxlength="{{6000 if name=='body' else 2000}}" class="block border p-3 w-full rounded-lg">{{value or ''}}</textarea></label>
 {% endfor %}
-{% include 'rates.html' %}
+{% if d and draft %}{% set art=d.spec_json|loads %}
+<div class="bg-slate-50 p-4 rounded-lg space-y-3"><h3 class="font-semibold">Pixel · Edit graphic text</h3>
+{% for field,title in [('headline','Headline'),('subline','Supporting line'),('cta','Call to action')] %}
+<label class="block text-sm">{{title}}<input name="{{field}}" maxlength="200" value="{{art.get(field) or ''}}" class="block w-full border p-2 rounded-lg" {{'required' if field=='headline'}}></label>
+{% endfor %}<p class="text-sm text-slate-600">Save to refresh the image. Keep the text short and check the PDF for fit.</p></div>
+{% endif %}
+{% if p.sent_at and p.sent_by!='Boss' %}<p class="bg-slate-50 p-4">Original offer · {{p.package}} · {{p.price}}. This record predates Studio. New registrations can compare current plans before checking out.</p>{% else %}{% include 'rates.html' %}{% endif %}
 {% if draft %}<button class="bg-indigo-700 text-white rounded-lg px-5 py-3">Save proposal for review</button>{% endif %}
 </fieldset></form>
 <aside class="space-y-4 lg:sticky lg:top-4">
 <div class="bg-slate-900 rounded-2xl text-white p-5 space-y-3 break-words">
 {% if draft %}
 <h2 class="text-lg font-bold">{{ 'Live email' if live else 'Demo · Boss inbox only' }}</h2>
-<p class="text-sm">From / reply inbox<br><b>{{config.BOSS_EMAIL}}</b></p>
+<p class="text-sm">Agency email / reply inbox<br><b>{{config.BOSS_EMAIL}}</b></p>
 <p class="text-sm">Client<br><b>{{addr or 'Enter a client email'}}</b></p>
 <p class="text-sm">Actual recipient<br><b>{{recipient or 'Missing'}}</b></p>
 <form method="post" action="/boss/offers/{{p.id}}/send">
 <input type="hidden" name="revision" value="{{o.reference if o else ''}}">
 <label class="block text-sm"><input required type="checkbox" name="confirm" value="{{recipient}}"> I checked the saved PDF and email addresses.</label>
 <button id="send" class="w-full mt-4 bg-emerald-400 text-slate-950 p-3 rounded-lg font-bold disabled:opacity-40" {{'disabled' if not o or not o.address or not d or not recipient}}>Send proposal</button>
-<p id="dirty" class="text-sm mt-2">Save changes before sending. Agents cannot send proposals.</p></form>
+<p id="dirty" class="text-sm mt-2">Check every service, price and claim against the lead record. Only you can send this proposal.</p></form>
 <script>document.getElementById('edit').oninput=()=>{document.getElementById('send').disabled=true;document.getElementById('dirty').textContent='Unsaved changes. Save, then reopen the PDF.'}</script>
 {% else %}
 <p>{{'Demo' if p.demo else 'Live'}} · {{p.sent_by}} → {{p.sent_to}}</p><p>{{fmt(p.sent_at)}}</p>
