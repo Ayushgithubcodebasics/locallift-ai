@@ -5,7 +5,7 @@ description: Animated 9:16 reel + shot list + voice-over + caption.
 
 # reels
 
-When: Mon/Wed/Fri per active client + samples for prospects
+When: On request + samples for prospects
 
 Animated 9:16 reel + shot list + voice-over + caption.
 

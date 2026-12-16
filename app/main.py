@@ -19,7 +19,10 @@ from .db import (SessionLocal, init_db, Task, SalesLead, Proposal, Client, Deliv
 from .render import graphic_svg
 from .team import TEAM, BY_KEY, KEYS, label
 
+from . import sales, plans
+
 app = FastAPI(title="LocalLift AI")
+app.include_router(sales.router)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, max_age=60 * 60 * 24 * 7, https_only=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -58,7 +61,7 @@ def guard(request):
 def home(request: Request):
     db = SessionLocal()
     try:
-        work = db.query(Deliverable).filter(Deliverable.kind == "graphic").order_by(Deliverable.id.desc()).limit(6).all()
+        work = db.query(Deliverable).filter(Deliverable.kind == "graphic", Deliverable.client_id == None).order_by(Deliverable.id.desc()).limit(6).all()
         return render(request, "public_home.html", work=work, sent=request.query_params.get("sent"))
     finally:
         db.close()
@@ -103,57 +106,39 @@ def proposal_page(request: Request, token: str):
     db = SessionLocal()
     try:
         p = db.query(Proposal).filter(Proposal.token == token).first()
-        if not p:
+        if not p or (not p.sent_at and not is_boss(request)):
             return HTMLResponse("Proposal not found", status_code=404)
         if not p.viewed_at and not is_boss(request):
             p.viewed_at = utcnow()
             db.commit()
         lead = db.get(SalesLead, p.lead_id)
-        samples = db.query(Deliverable).filter(Deliverable.lead_id == p.lead_id).order_by(Deliverable.id).all()
-        return render(request, "public_proposal.html", p=p, lead=lead, samples=samples, audit=_loads(p.audit),
+        o = db.get(plans.Offer,p.id)
+        samples = db.query(Deliverable).filter(Deliverable.proposal_id == p.id).order_by(Deliverable.id).all()
+        return render(request, "public_proposal.html", p=p, lead=lead, o=o, rates=plans.prices(db,o), samples=samples, audit=_loads(p.audit),
                       research=_loads(lead.research_json if lead else ""))
     finally:
         db.close()
 
 
-@app.post("/p/{token}/respond")
-def proposal_respond(token: str, answer: str = Form(...), note: str = Form("")):
-    db = SessionLocal()
-    try:
-        p = db.query(Proposal).filter(Proposal.token == token).first()
-        if not p or p.status in ("Accepted", "Declined"):
-            return RedirectResponse(f"/p/{token}", status_code=303)
-        lead = db.get(SalesLead, p.lead_id)
-        p.status = "Accepted" if answer == "yes" else "Declined"
-        p.responded_at, p.response_note = utcnow(), note[:1000]
-        if p.status == "Declined" and lead:
-            lead.stage = "Declined"
-        elif lead:
-            lead.stage = "Accepted"
-        db.commit()
-        if lead:
-            ix.sheet_lead_upsert_async(lead.id)
-        log(db, "closer", f"Proposal #{p.id} — client @{lead.handle if lead else '?'} said "
-                          f"{'YES ✅' if p.status == 'Accepted' else 'NO ❌'} {note[:80]}", "flag" if p.status == "Accepted" else "info")
-        if p.status == "Accepted":
-            agents.new_task(db, "haven", f"Onboard new client @{lead.handle if lead else ''} (said YES)",
-                            "Create the client's portal login, email it, move samples to their portal.", priority="Urgent",
-                            by="Client (proposal YES)", lead_id=p.lead_id, run_after=3)
-    finally:
-        db.close()
-    return RedirectResponse(f"/p/{token}?answered=1", status_code=303)
-
-
 # ---------- Content viewer (graphics / videos / posts) ----------
+@app.get("/art/{did}.png")
 @app.get("/g/{did}.svg")
-def graphic(did: int):
+def graphic(request:Request, did: int):
     db = SessionLocal()
     try:
         d = db.get(Deliverable, did)
+        if d and d.client_id and not is_boss(request) and (request.session.get("client_id") != d.client_id or not d.delivered_at):
+            return Response(status_code=404)
         if not d or d.kind != "graphic":
             return Response(status_code=404)
+        if request.url.path.endswith(".png"):
+            from .packet import artwork
+            from io import BytesIO
+            buf=BytesIO()
+            artwork(_loads(d.spec_json)).save(buf,format="PNG")
+            return Response(buf.getvalue(), media_type="image/png",headers={"Cache-Control":"private, no-store"})
         return Response(graphic_svg(_loads(d.spec_json)), media_type="image/svg+xml",
-                        headers={"Cache-Control": "public, max-age=3600"})
+                        headers={"Cache-Control": "private, no-store"})
     finally:
         db.close()
 
@@ -163,6 +148,8 @@ def content_view(request: Request, did: int):
     db = SessionLocal()
     try:
         d = db.get(Deliverable, did)
+        if d and d.client_id and not is_boss(request) and (request.session.get("client_id") != d.client_id or not d.delivered_at):
+            return Response(status_code=404)
         if not d:
             return HTMLResponse("Not found", status_code=404)
         c = db.get(Client, d.client_id) if d.client_id else None
@@ -217,7 +204,9 @@ def client_home(request: Request):
         in_work = db.query(Task).filter(Task.client_id == c.id, Task.status.in_(["Queued", "In Progress"])).count()
         msgs = db.query(ClientMessage).filter(ClientMessage.client_id == c.id).order_by(ClientMessage.id).all()
         trend = agents.latest_trend(db, c.industry)
-        return render(request, "client_portal.html", c=c, items=items, in_work=in_work, msgs=msgs, trend=trend)
+        order=plans.current(db,c.id)
+        offer=db.get(plans.Offer,c.proposal_id) if c.proposal_id and (not order or order.state=="Cancelled") else None
+        return render(request, "client_portal.html", rates=plans.prices(db,offer), order=order, today=local_today(), c=c, items=items, in_work=in_work, msgs=msgs, trend=trend)
     finally:
         db.close()
 
@@ -228,7 +217,7 @@ def client_feedback(request: Request, did: int, action: str = Form(...), feedbac
     try:
         c = current_client(request, db)
         d = db.get(Deliverable, did)
-        if not c or not d or d.client_id != c.id:
+        if not c or not d or d.client_id != c.id or not d.delivered_at:
             return RedirectResponse("/client/login", status_code=303)
         d.status = "Approved" if action == "approve" else "Changes requested"
         d.feedback = feedback[:2000]
@@ -286,7 +275,7 @@ def boss_home(request: Request):
         return r
     db = SessionLocal()
     try:
-        return render(request, "boss_home.html", active="home", summary=metrics.agency_summary(db, "daily"),
+        return render(request, "boss_home.html", active="home", roster=plans.roster(db), summary=metrics.agency_summary(db, "daily"),
                       total=metrics.sales_stats(db, datetime(2000, 1, 1)), stages=metrics.stage_counts(db),
                       counts=metrics.status_counts(db),
                       activity=db.query(Activity).order_by(Activity.id.desc()).limit(30).all(),
@@ -308,7 +297,7 @@ def boss_pipeline(request: Request, stage: str = "", region: str = ""):
             q = q.filter(SalesLead.stage == stage)
         if region:
             q = q.filter(SalesLead.region == region)
-        leads = q.order_by(SalesLead.id.desc()).limit(400).all()
+        leads = q.order_by(SalesLead.id.desc()).all()
         props = {}
         for p in db.query(Proposal).order_by(Proposal.id).all():
             props[p.lead_id] = p
@@ -348,20 +337,6 @@ def boss_lead_action(request: Request, lid: int, action: str = Form(...)):
             if action == "research":
                 agents.new_task(db, "closer", f"Research @{l.handle} and prepare proposal", "Requested by Boss.",
                                 priority="High", by="Boss", lead_id=l.id, run_after=3)
-            elif action == "send":
-                agents.new_task(db, "atlas", "Review and send ready proposals", f"Boss asked to send @{l.handle}'s proposal.",
-                                priority="High", by="Boss", run_after=3)
-            elif action in ("yes", "no"):  # Boss records an answer received by phone/DM
-                p = db.query(Proposal).filter(Proposal.lead_id == lid).order_by(Proposal.id.desc()).first()
-                if p and p.status not in ("Accepted", "Declined"):
-                    p.status, p.responded_at = ("Accepted" if action == "yes" else "Declined"), utcnow()
-                    p.response_note = "Recorded by Boss"
-                    l.stage = "Accepted" if action == "yes" else "Declined"
-                    db.commit()
-                    ix.sheet_lead_upsert_async(l.id)
-                    if action == "yes":
-                        agents.new_task(db, "haven", f"Onboard new client @{l.handle} (said YES)", "Recorded by Boss.",
-                                        priority="Urgent", by="Boss", lead_id=l.id, run_after=3)
     finally:
         db.close()
     return RedirectResponse(f"/boss/leads/{lid}", status_code=303)
@@ -376,7 +351,7 @@ def boss_clients(request: Request):
         clients = db.query(Client).order_by(Client.id.desc()).all()
         counts = {c.id: {k: db.query(Deliverable).filter(Deliverable.client_id == c.id, Deliverable.kind == k).count()
                          for k in ("post", "graphic", "video")} for c in clients}
-        return render(request, "boss_clients.html", active="clients", clients=clients, counts=counts,
+        return render(request, "boss_clients.html", active="clients", roster=plans.roster(db), rates=plans.prices(db), clients=clients, counts=counts,
                       new_pw=request.session.pop("new_pw", None))
     finally:
         db.close()
@@ -385,7 +360,7 @@ def boss_clients(request: Request):
 @app.post("/boss/clients/new")
 def boss_client_new(request: Request, company: str = Form(...), email: str = Form(...), industry: str = Form(""),
                     handle: str = Form("")):
-    """Boss: 'this is a new client' — create, onboard and start production in one step."""
+
     if (r := guard(request)):
         return r
     db = SessionLocal()
@@ -395,13 +370,11 @@ def boss_client_new(request: Request, company: str = Form(...), email: str = For
             return RedirectResponse("/boss/clients", status_code=303)
         pw = secrets.token_urlsafe(7)
         c = Client(name=company, company=company, email=email, industry=industry or "Local business",
-                   handle=handle.lstrip("@"), password_hash=agents.hash_password(pw), status="Active", onboarded_at=utcnow())
+                   handle=handle.lstrip("@"), password_hash=agents.hash_password(pw), status="Unpaid", plan="Select a plan", onboarded_at=utcnow())
         db.add(c)
         db.commit()
         request.session["new_pw"] = {"company": c.company, "email": c.email, "password": pw}
         log(db, "haven", f"Boss added new client {c.company}; portal login created")
-        agents.new_task(db, "atlas", f"Kick off new client: {c.company}", "Added by Boss in the Command Center.",
-                        priority="High", by="Boss", client_id=c.id, run_after=4)
     finally:
         db.close()
     return RedirectResponse("/boss/clients", status_code=303)
@@ -449,6 +422,8 @@ def boss_command_send(request: Request, target: str = Form(...), brief: str = Fo
         client_id = lead_id = None
         if target.startswith("c"):
             client_id = int(target[1:])
+            if not db.get(Client, client_id) or db.get(Client,client_id).status != "Active":
+                return RedirectResponse("/boss/clients",303)
         elif target.startswith("l"):
             lead_id = int(target[1:])
         made = []
@@ -743,7 +718,7 @@ def sync_leads_sheet(request: Request, background: BackgroundTasks):
 
 # ======================= Cron API (GitHub Actions heartbeat) =======================
 def _cron_ok(key):
-    return hmac.compare_digest(key or "", config.CRON_SECRET)
+    return bool(config.CRON_SECRET) and hmac.compare_digest(key or "", config.CRON_SECRET)
 
 
 @app.get("/api/cron/tick")

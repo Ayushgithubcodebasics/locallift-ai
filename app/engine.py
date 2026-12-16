@@ -17,12 +17,11 @@ from . import emails
 
 ROUTINES = [  # (agent, routine, title, priority) in execution order
     ("atlas", "plan", "Plan the day and assign routine work", "High"),
-    ("scout", "leads", "Find new business accounts on Instagram (local + international)", "High"),
+    ("scout", "leads", "Find new businesses on Maps or Instagram (local + international)", "High"),
     ("nova", "trends", "Research current trends for today's industry and client industries", "Medium"),
     ("closer", "research", "Research new leads' social media and prepare proposals with samples", "High"),
-    ("atlas", "send", "Review and send proposals prepared by Closer", "High"),
 ]
-LAST_ROUTINES = [("haven", "inbox", "Onboard YES clients, deliver content, answer client messages", "High")]
+LAST_ROUTINES = [("haven", "inbox", "Check registrations, deliver content, answer client messages", "High")]
 
 _tick_lock = threading.Lock()
 
@@ -45,11 +44,6 @@ def ensure_daily_plan(db):
         add(agent, routine, title, prio)
     weekday = local_today().weekday()
     clients = db.query(Client).filter(Client.status == "Active").order_by(Client.id).all()
-    for c in clients[:6]:
-        add("quill", f"post-c{c.id}", f"Daily post for {c.company}", "Medium", client_id=c.id)
-        add("pixel", f"graphic-c{c.id}", f"Daily graphic for {c.company}", "Medium", client_id=c.id)
-        if weekday in (0, 2, 4):
-            add("reel", f"reel-c{c.id}", f"Reel for {c.company}", "Medium", client_id=c.id)
     # Content team also prepares extra samples for the hottest prospect (helps the proposal convert)
     hot = db.query(SalesLead).filter(SalesLead.stage.in_(["Proposal Sent", "Proposal Ready"])) \
         .order_by(SalesLead.score.desc(), SalesLead.id.desc()).first()
@@ -96,7 +90,8 @@ def process_task(task_id: int):
         except Blocked as b:
             task.status, task.blocked_reason = "Blocked", str(b)[:1500]
             log(db, task.agent, f"{task.code} blocked: {b}", "flag")
-        except Exception as e:  # unexpected bug -> blocked with reason, never crash the loop
+        except Exception as e:
+            db.rollback()
             task.status, task.blocked_reason = "Blocked", f"Unexpected error: {e}"[:1500]
             log(db, task.agent, f"{task.code} error: {traceback.format_exc()[-800:]}", "error")
         task.sheet_synced = False
@@ -145,10 +140,14 @@ def tick(max_tasks: int = None):
     try:
         db = SessionLocal()
         try:
+            from .plans import schedule
+            schedule(db)
             result["planned"] = ensure_daily_plan(db)
             flag_stalled(db)
+            from .plans import retry_production
+            retry_production(db)
             queued = db.query(Task.id).filter(Task.status == "Queued").order_by(
-                Task.routine_key.is_(None).desc(), Task.id).limit(max_tasks or config.TASKS_PER_TICK).all()
+                Task.routine_key.like("studio:%").desc().nullslast(), Task.routine_key.is_(None).desc(), Task.id).limit(max_tasks or config.TASKS_PER_TICK).all()
         finally:
             db.close()
         for (tid,) in queued:

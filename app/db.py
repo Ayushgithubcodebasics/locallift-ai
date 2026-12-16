@@ -185,7 +185,7 @@ class Setting(Base):
 
 
 # ---------------- v2: social-media agency pipeline ----------------
-STAGES = ["New", "Researched", "Proposal Ready", "Proposal Sent", "Accepted", "Declined", "Onboarded", "Low Fit"]
+STAGES = ["New", "Researched", "Proposal Ready", "Proposal Sent", "Responded", "Accepted", "Declined", "Onboarded", "Low Fit"]
 
 
 class SalesLead(Base):

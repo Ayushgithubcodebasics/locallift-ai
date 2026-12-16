@@ -1,0 +1,28 @@
+{
+  "employee": "haven",
+  "name": "Haven",
+  "title": "Client Success & Onboarding",
+  "template": "markfulton/ai-employees folder convention (ROLE.md, SCHEDULE.md, RELEASES.md, routines/*/SKILL.md)",
+  "installed_at": "2026-12-16T00:10:56+00:00",
+  "agency": "LocalLift AI",
+  "runtime": "locallift-ai worker (app/engine.py)",
+  "reports_to": "Atlas",
+  "hands_to": "Client",
+  "routines": [
+    {
+      "id": "inbox",
+      "when": "Daily + instantly when a client says YES or writes",
+      "skill": "routines/inbox/SKILL.md"
+    }
+  ],
+  "tools": "Client portal, Gmail (Apps Script), LLM Council.",
+  "kpis": "Clients onboarded; deliverables delivered; messages answered.",
+  "released_channels": [
+    "email-client"
+  ],
+  "never": [
+    "ask for or use client social-media passwords",
+    "post on a client's account"
+  ],
+  "ledger": "Google Sheet via Apps Script (APPS_SCRIPT_URL)"
+}

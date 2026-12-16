@@ -1,9 +1,6 @@
 """What each employee actually does when it picks up a task.
 
-Pipeline: Scout finds Instagram business accounts -> Closer researches each account + Pixel makes an on-trend
-sample graphic -> Closer writes the proposal -> Atlas (PM) sends it -> client clicks YES / NO on the proposal page ->
-YES: Haven onboards the client (portal login) -> Atlas kicks off production -> Nova (trends), Quill (posts),
-Pixel (graphics), Reel (videos) create content -> Haven delivers it to the client portal + email.
+Scout → Nova + Quill + Pixel → Closer → Boss review → registration → paid production.
 """
 import hashlib
 import json
@@ -347,6 +344,10 @@ def make_deliverable(db, kind, task, brief="", client_id=None, lead_id=None, pro
         raise Blocked(f"Could not create {kind} (LLM error): {e}")
     if not isinstance(spec, dict):
         raise Blocked(f"{kind} spec came back in the wrong format.")
+    if kind=="graphic" and not str(spec.get("headline") or "").strip():
+        raise Blocked("Graphic missing headline. Retry generation.")
+    if kind=="post" and not str(spec.get("caption") or "").strip():
+        raise Blocked("Caption missing. Retry generation.")
     if kind == "graphic":
         spec["bg_from"] = _hex(spec.get("bg_from"), "#4f46e5")
         spec["bg_to"] = _hex(spec.get("bg_to"), "#0f172a")
@@ -379,10 +380,37 @@ def make_deliverable(db, kind, task, brief="", client_id=None, lead_id=None, pro
     return d
 
 
+def paired_brief(db, task):
+    if task.agent!="pixel":
+        return ""
+    from .plans import Slot
+    key=task.routine_key.removeprefix("studio:").rsplit(":",1)[0]+":quill"
+    slot=db.get(Slot,key)
+    caption=db.query(Deliverable).filter_by(task_id=slot.task_id).first() if slot else None
+    return " Match the caption: "+caption.body if caption else ""
+
+
 def _content_worker(kind):
     plural = {"post": "posts", "graphic": "graphics", "video": "videos"}[kind]
 
     def handler(db, task):
+        if task.client_id:
+            client=db.get(Client,task.client_id)
+            from .plans import current
+            order=current(db,client.id) if client else None
+            if not order or not order.end or order.end<=local_today() or client.status!="Active":
+                raise Blocked("An active paid package is required.")
+        if (task.routine_key or "").startswith("studio:"):
+            if not task.routine_key.startswith(f"studio:{order.id}:"):
+                raise Blocked("This slot belongs to a previous package.")
+            d=db.query(Deliverable).filter_by(task_id=task.id).first()
+            if not d:
+                d=make_deliverable(db,kind,task,brief=task.title+" "+task.description,
+                                   client_id=task.client_id,use_council=False,status="Scheduled")
+            if not d.delivered_at:
+                d.status,d.delivered_at="Delivered",utcnow()
+                db.commit()
+            return f"Delivered {d.title} to the client portal",f"{config.PUBLIC_BASE_URL}/content/{d.id}"
         txt = task.title + " " + (task.description or "")
         m = re.search(r"\b(\d{1,2})\b\s*(?:linkedin |instagram |social )?(posts?|graphics?|designs?|videos?|reels?)", txt, re.I)
         n = max(1, min(5, int(m.group(1)))) if m else 1
@@ -440,13 +468,13 @@ def research_lead(db, lead, task, use_council=False):
                "reels_share": (sum(1 for p in posts if str(p.get("type", "")).lower() in ("video", "reel")) / len(posts))
                if posts else None}
     tr = latest_trend(db, lead.industry) or latest_trend(db, today_niche())
-    facts = (f"Account: @{lead.handle} — {lead.company} ({lead.account_type}, {lead.industry}, {lead.region}: {lead.location})\n"
+    facts = (f"Source: {lead.platform} | Record ID: {lead.handle} — {lead.company} ({lead.account_type}, {lead.industry}, {lead.region}: {lead.location})\n"
              f"Bio/address: {lead.bio}\nWebsite: {lead.website or 'none'}\nPhone: {lead.phone or 'none'}\n"
              f"Google rating: {raw.get('google_rating')} ({raw.get('google_reviews')} reviews)\n"
              f"Measured Instagram metrics (empty if found on Google Maps): {json.dumps(metrics)}\n"
              f"Recent captions: {[p.get('caption', '')[:120] for p in posts[:5]]}\n{trend_text(tr)}")
     try:
-        audit = llm.ask_json(system_prompt("closer"), facts + "\n\nAudit this business's online and social-media presence (if Instagram data is missing, treat having no active Instagram as a gap). "
+        audit = llm.ask_json(system_prompt("nova"), facts + "\n\nAudit this business's online and social-media presence (missing data is unknown; never claim an account is inactive without evidence). "
                              'JSON: {"summary":"2 sentences","strengths":["..."],"gaps":["..."],'
                              '"opportunities":["3 concrete things we would do"],"fit":"high|medium|low"}', max_tokens=900)
     except Exception as e:
@@ -455,27 +483,34 @@ def research_lead(db, lead, task, use_council=False):
         audit = {"summary": str(audit)[:500]}
     lead.research_json = json.dumps({"metrics": metrics, "audit": audit, "trend_report_id": tr.id if tr else None})
     lead.research_summary = str(audit.get("summary", ""))[:2000]
-    lead.stage = "Researched"
+    if lead.stage in ("New","Low Fit"):
+        lead.stage = "Researched"
     db.commit()
 
     # Sample graphic from Pixel in the industry's current trend style
-    sample = make_deliverable(db, "graphic", task, brief=f"Free sample post for @{lead.handle} to show in our proposal; "
+    sample = make_deliverable(db, "graphic", task, brief=f"Free sample post for {lead.company} to show in our proposal; "
                               f"use one of the current {lead.industry} trends.", lead_id=lead.id, status="Sample")
-    q = (facts + f"\n\nAudit: {json.dumps(audit)}\nWe made a free sample graphic: '{sample.title}'.\n\n"
+    caption = make_deliverable(db, "post", task, brief=f"Write the matching sample caption for {sample.title}: {sample.body}. Research: {lead.research_summary}", lead_id=lead.id, status="Sample", use_council=False)
+    q = (facts + f"\nSample caption: {caption.body}\n" + f"\n\nAudit: {json.dumps(audit)}\nWe made a free sample graphic: '{sample.title}'.\n\n"
          "Write a short, warm, personalised proposal (max 220 words) from LocalLift AI to this business: one real "
-         "observation from the audit, what we will do (3 bullets), mention the free sample design, the Growth Starter "
-         "Pack EUR 99/month (12 posts, 8 graphics, 4 reels, monthly trend report), that we never need their password, "
+         "observation from the audit, what we will do (3 bullets), mention the free sample design and Studio plan (five graphics and five captions per week, no prices in the letter), "
+         "that we never need their password, "
          "and ask them to click YES on the proposal page to start. Plain text, no placeholders like [Name].")
     try:
         res = llm.council(q, system_prompt("closer")) if use_council else {"final": llm.ask(system_prompt("closer"), q)}
-    except Exception as e:
-        raise Blocked(f"LLM unavailable for proposal writing: {e}")
+    except Exception:
+        res={"final": f"Hello {lead.company},\n\n{lead.research_summary}\n\nWe propose a weekly series starting with {sample.title}. Our Studio plan includes five graphics and five captions a week. You approve or request revisions in your portal and post from your own account. Choose YES to register or reply with your questions."}
+        audit["template"]=True
     p = Proposal(lead_id=lead.id, token=secrets.token_urlsafe(16), title=f"Growth plan for {lead.company or lead.handle}",
                  audit=json.dumps(audit), body=res["final"][:6000], status="Ready", task_id=task.id,
                  council_json=json.dumps(res)[:60000] if res.get("stage1") else "")
     db.add(p)
-    db.commit()
-    sample.proposal_id = p.id
+    db.flush()
+    from .sales import offer_for, quote
+    sample.proposal_id = caption.proposal_id = p.id
+    offer = offer_for(db,p,lead)
+    offer.caption = caption.body
+    quote(p,offer)
     lead.stage = "Proposal Ready"
     db.commit()
     ix.sheet_lead_upsert_async(lead.id)
@@ -491,7 +526,7 @@ def closer(db, task):
         leads = [db.query(SalesLead).filter(SalesLead.handle == m.group(1)).first()]
     leads = [l for l in leads if l]
     if not leads:
-        leads = db.query(SalesLead).filter(SalesLead.stage == "New").order_by(SalesLead.id).limit(15).all()
+        leads = db.query(SalesLead).filter(SalesLead.stage.in_(["New","Researched"])).order_by(SalesLead.id).limit(15).all()
         for l in leads:
             l.score = lead_score(l)
         db.commit()
@@ -507,90 +542,23 @@ def closer(db, task):
     out = []
     for i, l in enumerate(leads):
         l.score = l.score or lead_score(l)
-        p = research_lead(db, l, task, use_council=(i == 0))
+        p = research_lead(db, l, task, use_council=bool(config.COUNCIL_MODELS) and (i == 0))
         out.append(f"@{l.handle}: researched (score {l.score}) -> proposal #{p.id} ready with sample graphic "
-                   f"-> {config.PUBLIC_BASE_URL}/p/{p.token}")
-    # hand the proposals to the Project Manager to review & send
-    if not _routine(task):
-        new_task(db, "atlas", "Review and send ready proposals", "Proposals prepared by Closer are waiting.",
-                 parent_id=task.id, run_after=10)
+                   f"-> {config.PUBLIC_BASE_URL}/boss/offers/{p.id}")
     return "Research + proposals:\n" + "\n".join(out), f"{config.PUBLIC_BASE_URL}/boss/pipeline"
 
 
 # ============================ ATLAS — Project Manager ============================
-def proposal_email_html(p, lead):
-    link = f"{config.PUBLIC_BASE_URL}/p/{p.token}"
-    return (f"<div style='font-family:Arial,sans-serif;max-width:620px'><h2>{p.title}</h2>"
-            f"<p>{p.body.replace(chr(10), '<br>')}</p>"
-            f"<p style='margin:24px 0'><a href='{link}' style='background:#4f46e5;color:#fff;padding:12px 22px;"
-            f"border-radius:8px;text-decoration:none'>View your free sample &amp; proposal</a></p>"
-            f"<p style='color:#6b7280;font-size:12px'>LocalLift AI · Riga · We never ask for your social-media passwords.</p></div>")
-
-
-def send_proposals(db, task):
-    ready = db.query(Proposal).filter(Proposal.status == "Ready").order_by(Proposal.id).limit(10).all()
-    if not ready:
-        return "No proposals waiting to be sent.", ""
-    out = []
-    for p in ready:
-        lead = db.get(SalesLead, p.lead_id)
-        if not lead:
-            continue
-        if len(p.body or "") < 80 or "[" in (p.body or "")[:400]:
-            p.status = "Rejected"
-            log(db, "atlas", f"Proposal #{p.id} failed PM review (too short/placeholder) — sent back to Closer", "flag")
-            out.append(f"#{p.id} @{lead.handle}: failed review, not sent")
-            continue
-        live = config.PROPOSAL_MODE == "live" and lead.email
-        to = lead.email if live else config.BOSS_EMAIL
-        subject = p.title if live else f"[DEMO → @{lead.handle}] {p.title}"
-        note = "emailed" if to else "no email configured"
-        if to and config.APPS_SCRIPT_URL:
-            try:
-                ix.send_email(to, subject, proposal_email_html(p, lead))
-            except Exception as e:
-                note = f"email failed: {str(e)[:80]}"
-        p.status, p.sent_at, p.sent_to, p.sent_by, p.demo = "Sent", utcnow(), to or "", "Atlas (PM)", not live
-        lead.stage = "Proposal Sent"
-        db.commit()
-        ix.sheet_lead_upsert_async(lead.id)
-        out.append(f"#{p.id} @{lead.handle} -> {'LIVE to ' + to if live else 'DEMO to Boss inbox'} ({note}) · "
-                   f"{config.PUBLIC_BASE_URL}/p/{p.token}")
-    return f"Reviewed and sent {sum(1 for o in out if 'failed' not in o)} proposal(s):\n" + "\n".join(out), \
-        f"{config.PUBLIC_BASE_URL}/boss/pipeline"
-
-
-def kickoff_client(db, task):
-    c = db.get(Client, task.client_id) if task.client_id else None
-    if not c:
-        raise Blocked("Kick-off task has no client attached.")
-    made = []
-    if not latest_trend(db, c.industry):
-        made.append(new_task(db, "nova", f"Trend report: {c.industry}", f"New client {c.company}.", client_id=c.id,
-                             parent_id=task.id, priority="High"))
-    made += [
-        new_task(db, "quill", "Welcome pack: 3 posts", "First week of captions for the new client.", client_id=c.id,
-                 parent_id=task.id, priority="High"),
-        new_task(db, "pixel", "Welcome pack: 2 graphics", "On-trend launch graphics.", client_id=c.id, parent_id=task.id,
-                 priority="High"),
-        new_task(db, "reel", "Welcome pack: 1 reel", "Intro reel in the current trend format.", client_id=c.id,
-                 parent_id=task.id, priority="High"),
-    ]
-    from .engine import process_task_later
-    for i, t in enumerate(made):
-        process_task_later(t.id, 8 + i * 40)
-    return f"Client {c.company} kicked off. Production started:\n" + "\n".join(f"{t.code} {BY_KEY[t.agent]['name']}: {t.title}"
-                                                                              for t in made), ""
-
-
 def atlas(db, task):
     r = _routine(task)
     if r == "plan":
         return "Daily plan created (routine tasks queued for every employee and every active client).", ""
     if r == "send" or "send" in task.title.lower() and "proposal" in task.title.lower():
-        return send_proposals(db, task)
+        return "Only the Boss can send a reviewed proposal.", "/boss/pipeline"
     if task.title.lower().startswith("kick off"):
-        return kickoff_client(db, task)
+        from .plans import schedule
+        schedule(db)
+        return "Reconciled paid weekday packages.", "/boss/clients"
     # Boss goal -> break down and delegate
     team_desc = "\n".join(f"- {k}: {BY_KEY[k]['name']}, {BY_KEY[k]['title']}" for k in KEYS if k != "atlas")
     client_txt = ""
@@ -622,47 +590,6 @@ def atlas(db, task):
 
 
 # ============================ HAVEN — Client Success & Onboarding ============================
-def onboard(db, proposal, task):
-    lead = db.get(SalesLead, proposal.lead_id)
-    if not lead:
-        raise Blocked(f"Proposal #{proposal.id} has no lead.")
-    if db.query(Client).filter(Client.proposal_id == proposal.id).first():
-        return None, None
-    login_email = (lead.email or f"{lead.handle.replace('.', '')}@clients.locallift.ai").lower()
-    if db.query(Client).filter(Client.email == login_email).first():
-        login_email = f"{lead.handle.replace('.', '')}-{proposal.id}@clients.locallift.ai"
-    pw = secrets.token_urlsafe(7)
-    c = Client(name=lead.name, company=lead.company or lead.handle, email=login_email, industry=lead.industry,
-               handle=lead.handle, lead_id=lead.id, proposal_id=proposal.id, password_hash=hash_password(pw),
-               status="Active", onboarded_at=utcnow())
-    db.add(c)
-    lead.stage = "Onboarded"
-    db.commit()
-    # deliver the proposal samples to the new client's portal
-    for d in db.query(Deliverable).filter(Deliverable.lead_id == lead.id, Deliverable.client_id.is_(None)).all():
-        d.client_id, d.status, d.delivered_at = c.id, "Delivered", utcnow()
-    db.commit()
-    live = config.PROPOSAL_MODE == "live" and lead.email
-    to = lead.email if live else config.BOSS_EMAIL
-    html = (f"<div style='font-family:Arial,sans-serif'><h2>Welcome to LocalLift AI, {c.company}! 🎉</h2>"
-            f"<p>Your client portal is ready. Your posts, graphics and videos will appear there every week.</p>"
-            f"<p><b>Portal:</b> <a href='{config.PUBLIC_BASE_URL}/client/login'>{config.PUBLIC_BASE_URL}/client/login</a><br>"
-            f"<b>Login:</b> {c.email}<br><b>Password:</b> {pw}</p>"
-            f"<p>We never need your social-media password — you approve and post the content yourself.</p>"
-            f"<p>— Haven, Client Success</p></div>")
-    if to and config.APPS_SCRIPT_URL:
-        try:
-            ix.send_email(to, ("" if live else f"[DEMO → @{lead.handle}] ") + "Your LocalLift AI client portal login", html)
-            c.credentials_sent_to = to
-        except Exception:
-            pass
-    db.commit()
-    ix.sheet_lead_upsert_async(lead.id)
-    new_task(db, "atlas", f"Kick off new client: {c.company}", "Client said YES and is onboarded. Plan production.",
-             client_id=c.id, parent_id=task.id, priority="High", run_after=8)
-    return c, pw
-
-
 def deliver_for(db, client):
     items = db.query(Deliverable).filter(Deliverable.client_id == client.id,
                                          Deliverable.status == "Ready for delivery").all()
@@ -687,11 +614,6 @@ def deliver_for(db, client):
 
 def haven(db, task):
     out = []
-    # 1) Onboard every client who said YES
-    for p in db.query(Proposal).filter(Proposal.status == "Accepted").all():
-        c, _ = onboard(db, p, task)
-        if c:
-            out.append(f"Onboarded {c.company} — portal login {c.email} (credentials emailed{' (DEMO to Boss)' if config.PROPOSAL_MODE != 'live' else ''})")
     # 2) Deliver finished content
     clients = [db.get(Client, task.client_id)] if task.client_id else db.query(Client).filter(Client.status == "Active").all()
     for c in [c for c in clients if c]:
@@ -709,7 +631,7 @@ def haven(db, task):
         m.handled = True
         db.add(ClientMessage(client_id=m.client_id, sender="agency", content=reply, handled=True))
         db.commit()
-        if re.search(r"(?i)\b(post|graphic|design|video|reel|content|make|create)\b", m.content):
+        if c and c.status=="Active" and re.search(r"(?i)\b(post|graphic|design|video|reel|content|make|create)\b", m.content):
             kind = "reel" if re.search(r"(?i)video|reel", m.content) else ("pixel" if re.search(r"(?i)graphic|design|image", m.content) else "quill")
             new_task(db, kind, f"Client request: {m.content[:80]}", m.content, by=f"Client ({c.company if c else ''})",
                      client_id=m.client_id, parent_id=task.id, run_after=10)

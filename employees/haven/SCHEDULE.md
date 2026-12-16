@@ -2,4 +2,4 @@
 
 | Routine | When | What |
 |---|---|---|
-| inbox | Daily + instantly when a client says YES or writes | Onboard YES clients (portal login), deliver content, answer messages. |
+| inbox | Daily + instantly when a client says YES or writes | Invite accepted clients to register, deliver content, answer messages. |

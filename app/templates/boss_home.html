@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Overview{% endblock %}
 {% block content %}
 {% set sa = summary.sales %}{% set ct = summary.content %}
-<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+{% include 'roster.html' %}<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
   <div><h1 class="text-2xl font-bold">Good day, Boss 👋</h1>
   <p class="text-slate-500 text-sm">Admin view — everything your agency did, live from the ledger · {{ summary.generated }}</p></div>
   <div class="flex gap-2">
@@ -15,7 +15,7 @@
   {% for lbl, val, tot, color, href in [
      ("Leads generated", sa.leads, total.leads, "sky", "/boss/pipeline"),
      ("Proposals prepared", sa.researched, total.researched, "purple", "/boss/pipeline?stage=Proposal Ready"),
-     ("Proposals sent by PM", sa.proposals_sent, total.proposals_sent, "indigo", "/boss/pipeline?stage=Proposal Sent"),
+     ("Proposals sent", sa.proposals_sent, total.proposals_sent, "indigo", "/boss/pipeline?stage=Proposal Sent"),
      ("Client said YES ✅", sa.yes, total.yes, "green", "/boss/pipeline?stage=Accepted"),
      ("Client said NO ❌", sa.no, total.no, "red", "/boss/pipeline?stage=Declined"),
      ("Clients onboarded", sa.clients_onboarded, total.clients_total, "emerald", "/boss/clients")] %}

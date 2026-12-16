@@ -2,14 +2,14 @@
 {% block content %}
 <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
   <div><h1 class="text-2xl font-bold">💼 Sales Pipeline</h1>
-  <p class="text-slate-500 text-sm">🔎 Scout (Lead Generator) finds accounts → 🤝 Closer researches + writes proposal with 🎨 sample → 🧭 Atlas sends → client answers YES / NO</p></div>
+  <p class="text-slate-500 text-sm">Scout finds leads → Nova, Quill and Pixel prepare samples → Closer drafts → Boss reviews and sends</p></div>
   <div class="flex gap-2 text-sm">
     <a class="bg-white border rounded px-3 py-2" href="/boss/reports/export.csv?kind=leads">⬇ Leads (Excel/CSV)</a>
     <a class="bg-white border rounded px-3 py-2" href="/boss/reports/export.csv?kind=proposals">⬇ Proposals CSV</a>
     {% if config.SHEET_URL %}<a class="bg-white border rounded px-3 py-2" target="_blank" href="{{ config.SHEET_URL }}">📗 Leads tab in Sheet</a>{% endif %}
   </div>
 </div>
-<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 mb-4">
+<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-2 mb-4">
   {% for s in STAGES %}
   <a href="?stage={{ s|urlencode }}" class="rounded-lg p-3 text-center {{ 'ring-2 ring-indigo-500' if f.stage==s else '' }} bg-white shadow-sm">
     <div class="text-2xl font-bold">{{ stages[s] }}</div><div class="badge st-{{ s|replace(' ','') }}">{{ s }}</div></a>
@@ -28,17 +28,17 @@
   <th class="p-2">Eng. %</th><th class="p-2">Region</th><th class="p-2">Contact</th><th class="p-2">Stage</th><th class="p-2">Proposal</th><th class="p-2">Client answer</th></tr></thead><tbody>
 {% for l in leads %}{% set p = props.get(l.id) %}
 <tr class="border-t hover:bg-slate-50 cursor-pointer" onclick="location='/boss/leads/{{ l.id }}'">
-  <td class="p-2"><div class="font-mono text-xs text-slate-400">L-{{ '%04d'|format(l.id) }} · {{ l.platform }}</div>@{{ l.handle }}</td>
+  <td class="p-2"><div class="font-mono text-xs text-slate-400">L-{{ '%04d'|format(l.id) }} · {{ l.platform }}</div>{{ "@" if l.platform=="Instagram" }}{{ l.handle }}</td>
   <td class="p-2">{{ l.company }}</td><td class="p-2">{{ l.account_type }}</td><td class="p-2">{{ l.industry }}</td>
   <td class="p-2">{{ l.followers if l.followers is not none else '—' }}</td>
   <td class="p-2">{{ '%.2f'|format(l.engagement_rate) if l.engagement_rate is not none else '—' }}</td>
   <td class="p-2">{{ l.region }}<div class="text-xs text-slate-400">{{ l.location }}</div></td>
   <td class="p-2 text-xs">{{ l.email or '' }}{% if l.website %}<div class="truncate max-w-[160px]">{{ l.website }}</div>{% endif %}</td>
   <td class="p-2"><span class="badge st-{{ l.stage|replace(' ','') }}">{{ l.stage }}</span></td>
-  <td class="p-2 text-xs">{% if p %}#{{ p.id }} {{ p.status }}{% if p.sent_at %}<div class="text-slate-400">sent {{ fmt(p.sent_at) }}</div>{% endif %}{% else %}—{% endif %}</td>
-  <td class="p-2 font-semibold">{% if p and p.status=='Accepted' %}<span class="text-green-700">YES ✅</span>{% elif p and p.status=='Declined' %}<span class="text-red-700">NO ❌</span>{% elif p and p.status=='Sent' %}<span class="text-slate-400">waiting{{ ' · viewed' if p.viewed_at }}</span>{% else %}—{% endif %}</td>
+  <td class="p-2 text-xs">{% if p %}<a onclick="event.stopPropagation()" class="text-indigo-700 underline font-semibold" href="/boss/offers/{{p.id}}">#{{p.id}} · {{p.status}}<br>{{ 'View / Edit / Send' if p.status=='Ready' else 'View proposal' }}</a>{% if p.sent_at %}<div>{{ 'DEMO' if p.demo else 'Live' }} → {{p.sent_to}}</div>{% endif %}{% if p.sent_at %}<div class="text-slate-400">sent {{ fmt(p.sent_at) }}</div>{% endif %}{% else %}—{% endif %}</td>
+  <td class="p-2 font-semibold">{% if p and p.status=='Accepted' %}<span class="text-green-700">YES ✅</span>{% elif p and p.status=='Declined' %}<span class="text-red-700">NO ❌</span>{% elif p and p.status=='Responded' %}Responded · email{% elif p and p.status=='Sent' %}<span class="text-slate-400">waiting{{ ' · viewed' if p.viewed_at }}</span>{% else %}—{% endif %}</td>
 </tr>
-{% else %}<tr><td colspan="11" class="p-6 text-center text-slate-400">No leads yet — Scout searches Instagram every day.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="11" class="p-6 text-center text-slate-400">No leads yet — Scout searches for businesses every day.</td></tr>{% endfor %}
 </tbody></table></div>
 <script>setTimeout(()=>location.reload(), 20000)</script>
 {% endblock %}

@@ -17,16 +17,16 @@ from app.team import TEAM  # noqa: E402
 
 ROUTINES = {
     "atlas": [("plan", "Every day, first heartbeat", "Create the daily plan: routines for every employee and every active client."),
-              ("send", "Daily, after Closer", "Review proposals prepared by Closer and send them (counts as 'proposals sent by PM')."),
-              ("kickoff", "When a client says YES", "Start production for the new client: trend report, posts, graphics, reel."),
+              ("send", "Daily, after Closer", "Direct the Boss to review and send individually. No automated sending."),
+              ("kickoff", "After payment", "Schedule one caption and one graphic each weekday."),
               ("daily-email", "Every day after 08:00 Europe/Riga", "Email the Boss the daily status bulletin.")],
-    "scout": [("leads", "Daily", "Search Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead.")],
+    "scout": [("leads", "Daily", "Search Maps or Instagram (Apify) for today's niche in Riga (local) and one international city; log each account as a lead.")],
     "closer": [("research", "Daily, after Scout", "Score new leads, audit their social media, get a sample graphic from Pixel, write the proposal.")],
     "nova": [("trends", "Daily", "Trend report for today's niche and every active client's industry (Instagram hashtags + LLM).")],
-    "quill": [("posts", "Daily per active client + samples for the hottest prospect", "Ready-to-post captions (LLM Council picks the best).")],
-    "pixel": [("graphics", "Daily per active client + one sample per proposal", "On-trend 1080x1080 graphics (SVG).")],
-    "reel": [("reels", "Mon/Wed/Fri per active client + samples for prospects", "Animated 9:16 reel + shot list + voice-over + caption.")],
-    "haven": [("inbox", "Daily + instantly when a client says YES or writes", "Onboard YES clients (portal login), deliver content, answer messages.")],
+    "quill": [("posts", "Weekdays per paid client + samples for the hottest prospect", "Ready-to-post captions (LLM Council picks the best).")],
+    "pixel": [("graphics", "Weekdays per paid client + one sample per proposal", "On-trend 1080x1080 graphics (SVG).")],
+    "reel": [("reels", "On request + samples for prospects", "Animated 9:16 reel + shot list + voice-over + caption.")],
+    "haven": [("inbox", "Daily + instantly when a client says YES or writes", "Invite accepted clients to register, deliver content, answer messages.")],
 }
 
 for e in TEAM:

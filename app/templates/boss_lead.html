@@ -4,7 +4,7 @@
 <div class="bg-white rounded-xl shadow-sm p-6 mt-3">
   <div class="flex flex-wrap justify-between gap-3">
     <div><div class="text-xs text-slate-400 font-mono">L-{{ '%04d'|format(l.id) }} · {{ l.platform }} · found {{ fmt(l.created_at) }} by 🔎 Scout</div>
-      <h1 class="text-2xl font-bold">{{ l.company }} <a class="text-indigo-600 text-lg" target="_blank" href="{{ l.profile_url }}">@{{ l.handle }} ↗</a></h1>
+      <h1 class="text-2xl font-bold">{{ l.company }} <a class="text-indigo-600 text-lg" target="_blank" href="{{ l.profile_url }}">{{ "@" if l.platform=="Instagram" }}{{ l.handle }} ↗</a></h1>
       <div class="text-sm text-slate-500">{{ l.account_type }} · {{ l.industry }} · {{ l.region }} ({{ l.location }}){{ ' · verified' if l.verified }}</div></div>
     <div class="text-right"><span class="badge st-{{ l.stage|replace(' ','') }} text-base">{{ l.stage }}</span><div class="text-sm mt-1">Fit score <b>{{ l.score }}</b>/100</div></div>
   </div>
@@ -18,9 +18,9 @@
   <div class="text-sm mt-1"><b>Website:</b> {{ l.website or '—' }} · <b>Email:</b> {{ l.email or '—' }} · <b>Source:</b> {{ l.source }}</div>
   <form method="post" action="/boss/leads/{{ l.id }}/action" class="flex flex-wrap gap-2 mt-4 text-sm">
     <button name="action" value="research" class="border rounded px-3 py-1">🤝 Research & prepare proposal now</button>
-    <button name="action" value="send" class="border rounded px-3 py-1">🧭 PM: send ready proposal</button>
-    <button name="action" value="yes" class="border rounded px-3 py-1 text-green-700">Record YES (phone/DM)</button>
-    <button name="action" value="no" class="border rounded px-3 py-1 text-red-700">Record NO</button>
+
+
+
   </form>
 </div>
 
@@ -42,7 +42,7 @@
   {% if p.status in ('Accepted','Declined') %}<div class="mt-2 p-3 rounded {{ 'bg-green-50 text-green-800' if p.status=='Accepted' else 'bg-red-50 text-red-800' }}">
     Client said <b>{{ 'YES ✅' if p.status=='Accepted' else 'NO ❌' }}</b> on {{ fmt(p.responded_at) }}{% if p.response_note %} — “{{ p.response_note }}”{% endif %}</div>{% endif %}
   <pre class="text-sm mt-3 bg-slate-50 p-3 rounded">{{ p.body }}</pre>
-  <a href="/p/{{ p.token }}" target="_blank" class="inline-block mt-2 text-indigo-700 underline text-sm">Open the client's proposal page (with YES / NO buttons) ↗</a>
+  <a class="inline-block bg-indigo-700 text-white rounded-lg p-3 mr-3 mt-3" href="/boss/offers/{{p.id}}">Review proposal · {{ "Edit & send" if p.status=="Ready" else p.status }}</a><a href="/p/{{ p.token }}" target="_blank" class="inline-block mt-2 text-indigo-700 underline text-sm">Open the client's proposal page (with YES / NO buttons) ↗</a>
 </div>{% endfor %}
 
 {% if samples %}<div class="bg-white rounded-xl shadow-sm p-6 mt-4"><h2 class="font-semibold mb-3">🎨 Samples made for this prospect</h2>

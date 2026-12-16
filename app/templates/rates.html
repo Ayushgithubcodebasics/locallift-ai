@@ -1,0 +1,2 @@
+<div><h3 class="font-semibold">Studio · total prices in EUR</h3><p class="text-sm mb-3">Five graphics and five captions per full week. One pair each weekday.</p>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">{% for m,cents in rates.items() %}<label class="text-sm">{{m}} month{{'s' if m!=1}}<input required type="number" step=".01" min=".01" max="999999.99" class="block w-full border rounded p-2" name="eur{{m}}" value="{{'%.2f'|format(cents/100)}}"></label>{% endfor %}</div></div>

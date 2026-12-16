@@ -5,7 +5,7 @@
 <header class="bg-emerald-800 text-white"><div class="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
   <div><div class="font-bold">🤝 {{ config.AGENCY_NAME }} · Client Portal</div><div class="text-sm opacity-80">{{ c.company }} · {{ c.plan }}</div></div>
   <a href="/client/logout" class="text-sm underline">Log out</a></div></header>
-<main class="max-w-6xl mx-auto p-5 space-y-6">
+<main class="max-w-6xl mx-auto p-5 space-y-6">{% include 'checkout.html' %}
   <div class="grid sm:grid-cols-4 gap-3">
     {% for k, v in [("Content delivered", items|length), ("Approved", items|selectattr('status','equalto','Approved')|list|length),
                     ("Being made now", in_work), ("Member since", fmt(c.onboarded_at, False))] %}
@@ -18,11 +18,12 @@
   {% for d in items %}
     <div class="bg-white rounded-xl shadow-sm p-3">
       <a href="/content/{{ d.id }}" target="_blank">
-      {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded-lg">
+      {% if d.kind=='graphic' %}<img src="/art/{{ d.id }}.png" class="w-full rounded-lg">
       {% elif d.kind=='video' %}<div class="h-48 rounded-lg bg-gradient-to-br from-slate-900 to-indigo-600 text-white flex flex-col items-center justify-center"><div class="text-4xl">▶</div><div class="text-sm mt-1">Watch reel + script</div></div>
       {% else %}<div class="bg-slate-50 rounded-lg p-3 text-sm h-48 overflow-hidden whitespace-pre-line">{{ d.body[:300] }}</div>{% endif %}</a>
       <div class="text-sm font-medium mt-2">{{ d.title }}</div>
       <div class="text-xs text-slate-500">{{ d.kind|title }} · {{ fmt(d.delivered_at or d.created_at) }} · <b>{{ d.status }}</b></div>
+      {% if d.kind=='graphic' %}<a class="text-sm text-emerald-800 underline" href="/art/{{d.id}}.png" download="LocalLift-{{d.id}}.png">Download 1080 × 1080 PNG</a>{% endif %}
       {% if d.status == 'Delivered' %}
       <form method="post" action="/client/feedback/{{ d.id }}" class="mt-2 space-y-2">
         <input name="feedback" placeholder="Change request (optional)" class="w-full border rounded px-2 py-1 text-sm">
@@ -30,7 +31,7 @@
           <button name="action" value="changes" class="flex-1 border rounded py-1 text-sm">✏️ Request changes</button></div>
       </form>{% elif d.feedback %}<div class="text-xs mt-1 text-slate-500">Your note: {{ d.feedback }}</div>{% endif %}
     </div>
-  {% else %}<div class="text-slate-500">Your first content is being made — it will appear here shortly.</div>{% endfor %}
+  {% else %}<div class="text-slate-500">{{ 'Your weekday deliveries will appear here.' if c.status=='Active' else 'Activate a plan to start receiving content.' }}</div>{% endfor %}
   </div></section>
   <section id="messages" class="bg-white rounded-xl shadow-sm p-5">
     <h2 class="font-semibold mb-3">💬 Messages with your team</h2>

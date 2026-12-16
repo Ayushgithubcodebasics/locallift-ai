@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block title %}Review proposal{% endblock %}
+{% block content %}
+{% set draft=p.status=='Ready' %}{% set audit=p.audit|loads %}
+{% set addr=o.address if o else l.email %}{% set recipient=addr if live else config.BOSS_EMAIL %}
+<a class="text-sm text-indigo-700" href="/boss/leads/{{ l.id }}">← {{ l.company }} · Lead {{ l.id }}</a>
+<div class="flex flex-wrap gap-3 justify-between my-5"><h1 class="text-2xl font-bold">Proposal #{{ p.id }} · {{ p.status }}</h1>
+<div class="flex gap-4 text-indigo-700 font-semibold"><a target="_blank" href="/proposal/{{p.token}}.pdf">View PDF ↗</a><a target="_blank" href="/p/{{p.token}}">Client preview ↗</a></div></div>
+{% if notice %}<p class="bg-amber-100 p-4 mb-4 rounded-lg">{{notice}}</p>{% endif %}
+<div class="grid lg:grid-cols-3 gap-6 items-start">
+<form id="edit" method="post" action="/boss/offers/{{p.id}}/edit" class="lg:col-span-2 bg-white shadow-sm rounded-2xl p-6">
+<fieldset class="space-y-4" {{ 'disabled' if not draft }}>
+{% if audit.template %}<p class="bg-amber-100 p-3">The writing service was unavailable. Review this template letter carefully.</p>{% endif %}
+<h2 class="font-bold text-lg">{{'Edit proposal' if draft else 'Proposal record'}}</h2>
+<label class="block text-sm">Client email<input required type="email" name="address" value="{{ addr or '' }}" class="block w-full border p-3 rounded-lg" placeholder="name@company.com"></label>
+<label class="block text-sm">Email subject<input required name="title" maxlength="250" class="block w-full border p-3 rounded-lg" value="{{p.title}}"></label>
+{% for name,label,value,rows in [('summary','Nova · Business research',audit.summary,4),('ideas','Opportunities · one per line, up to three',audit.opportunities|default([])|join('\n'),4),('body','Closer · Proposal letter',p.body,12),('caption','Quill · Sample caption',o.caption if o else d.body,6)] %}
+<label class="block text-sm">{{label}}<textarea required name="{{name}}" rows="{{rows}}" class="block border p-3 w-full rounded-lg">{{value or ''}}</textarea></label>
+{% endfor %}
+{% include 'rates.html' %}
+{% if draft %}<button class="bg-indigo-700 text-white rounded-lg px-5 py-3">Save proposal for review</button>{% endif %}
+</fieldset></form>
+<aside class="space-y-4 lg:sticky lg:top-4">
+<div class="bg-slate-900 rounded-2xl text-white p-5 space-y-3 break-words">
+{% if draft %}
+<h2 class="text-lg font-bold">{{ 'Live email' if live else 'Demo · Boss inbox only' }}</h2>
+<p class="text-sm">From / reply inbox<br><b>{{config.BOSS_EMAIL}}</b></p>
+<p class="text-sm">Client<br><b>{{addr or 'Enter a client email'}}</b></p>
+<p class="text-sm">Actual recipient<br><b>{{recipient or 'Missing'}}</b></p>
+<form method="post" action="/boss/offers/{{p.id}}/send">
+<input type="hidden" name="revision" value="{{o.reference if o else ''}}">
+<label class="block text-sm"><input required type="checkbox" name="confirm" value="{{recipient}}"> I checked the saved PDF and email addresses.</label>
+<button id="send" class="w-full mt-4 bg-emerald-400 text-slate-950 p-3 rounded-lg font-bold disabled:opacity-40" {{'disabled' if not o or not o.address or not d or not recipient}}>Send proposal</button>
+<p id="dirty" class="text-sm mt-2">Save changes before sending. Agents cannot send proposals.</p></form>
+<script>document.getElementById('edit').oninput=()=>{document.getElementById('send').disabled=true;document.getElementById('dirty').textContent='Unsaved changes. Save, then reopen the PDF.'}</script>
+{% else %}
+<p>{{'Demo' if p.demo else 'Live'}} · {{p.sent_by}} → {{p.sent_to}}</p><p>{{fmt(p.sent_at)}}</p>
+{% if o and o.reply_at %}<p>Responded · manually logged {{fmt(o.reply_at)}}</p><p class="whitespace-pre-wrap text-sm">{{o.reply}}</p>{% endif %}
+{% if p.response_note %}<p>{{p.response_note}}</p>{% endif %}
+<form method="post" action="/boss/offers/{{p.id}}/response" class="space-y-3">
+{% if p.status in ('Sent','Responded') %}
+<textarea name="note" placeholder="Paste a client reply or add a decision note" class="text-slate-900 w-full rounded p-2"></textarea>
+{% if p.status=='Sent' %}<button name="answer" value="reply" class="underline">Record email reply</button>{% endif %}
+<p class="text-sm">Only record an explicit client decision.</p>
+<button name="answer" value="yes" class="bg-emerald-700 px-3 py-2 rounded">YES + welcome</button> <button name="answer" value="no" class="border px-3 py-2 rounded">NO</button>
+{% elif p.status=='Accepted' and o %}<p>Welcome email · {{o.welcome}}</p>
+{% if o.registered %}Registered {{fmt(o.registered)}}{% else %}<button class="underline" name="answer" value="invite">Resend registration link</button>{% endif %}{% endif %}
+</form>{% endif %}</div>
+{% if d %}<div class="bg-white rounded-2xl p-4"><h2 class="font-semibold mb-3">Pixel · Sample graphic</h2><img class="w-full rounded-lg" src="/art/{{d.id}}.png" alt="{{d.title}}"></div>{% endif %}
+</aside></div>{% endblock %}

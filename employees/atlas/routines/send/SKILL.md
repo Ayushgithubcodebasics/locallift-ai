@@ -1,12 +1,12 @@
 ---
 name: atlas-send
-description: Review proposals prepared by Closer and send them (counts as 'proposals sent by PM').
+description: Direct the Boss to review and send individually. No automated sending.
 ---
 
 # send
 
 When: Daily, after Closer
 
-Review proposals prepared by Closer and send them (counts as 'proposals sent by PM').
+Direct the Boss to review and send individually. No automated sending.
 
 Implementation: app/agents.py -> `atlas()`; scheduling: app/engine.py.

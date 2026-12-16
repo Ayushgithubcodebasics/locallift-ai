@@ -169,8 +169,8 @@ LEAD_HEADERS = ["Lead ID", "Found", "Platform", "Handle", "Name / Company", "Acc
 def lead_row(l, proposal=None) -> dict:
     resp = ""
     if proposal is not None:
-        resp = {"Accepted": "YES", "Declined": "NO"}.get(proposal.status, "Waiting" if proposal.status == "Sent" else "")
-    return {"values": [f"L-{l.id:04d}", fmt(l.created_at), l.platform, "@" + (l.handle or ""), l.company or l.name,
+        resp = {"Accepted": "YES", "Declined": "NO","Responded":"Responded"}.get(proposal.status, "Waiting" if proposal.status == "Sent" else "")
+    return {"values": [f"L-{l.id:04d}", fmt(l.created_at), l.platform, ("@" if l.platform=="Instagram" else "") + (l.handle or ""), l.company or l.name,
                        l.account_type, l.industry, l.followers, l.posts_count,
                        round(l.engagement_rate, 2) if l.engagement_rate is not None else "", l.region, l.location,
                        l.website, l.email, l.stage, l.score, proposal.status if proposal is not None else "", resp,

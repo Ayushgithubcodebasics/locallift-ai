@@ -1,0 +1,26 @@
+{
+  "employee": "scout",
+  "name": "Scout",
+  "title": "Lead Generator (Sales)",
+  "template": "markfulton/ai-employees folder convention (ROLE.md, SCHEDULE.md, RELEASES.md, routines/*/SKILL.md)",
+  "installed_at": "2026-12-16T00:10:56+00:00",
+  "agency": "LocalLift AI",
+  "runtime": "locallift-ai worker (app/engine.py)",
+  "reports_to": "Atlas",
+  "hands_to": "Closer",
+  "routines": [
+    {
+      "id": "leads",
+      "when": "Daily",
+      "skill": "routines/leads/SKILL.md"
+    }
+  ],
+  "tools": "Apify instagram-search-scraper (Google Maps scraper as fallback).",
+  "kpis": "Leads generated per day (local vs international).",
+  "released_channels": [],
+  "never": [
+    "ask for or use client social-media passwords",
+    "post on a client's account"
+  ],
+  "ledger": "Google Sheet via Apps Script (APPS_SCRIPT_URL)"
+}

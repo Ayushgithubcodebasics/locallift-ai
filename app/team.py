@@ -1,7 +1,7 @@
 """The 7+1 AI employees of LocalLift AI — a social-media growth agency.
 
 Structure (as required by the lecturer):
-  * Project Manager (Atlas) — runs the agency, sends proposals, receives won clients, reports to the Boss.
+  * Project Manager (Atlas) — runs the agency, queues proposals, receives won clients, reports to the Boss.
   * Sales team of 2: Lead Generator (Scout) + Closer.
   * 5 delivery people: Research Analyst (Nova, industry trends) + content team:
     Content Writer (Quill), Graphic Designer (Pixel), Video Creator (Reel), Client Success / Onboarding (Haven).
@@ -12,13 +12,13 @@ TEAM = [
     {
         "key": "atlas", "name": "Atlas", "title": "Project Manager (Chief of Staff)", "emoji": "🧭", "group": "Management",
         "aliases": ["atlas", "project manager", "pm", "chief of staff", "manager"],
-        "responsibilities": "Plans the agency's day, reviews every proposal the Closer prepares and sends it, receives every "
-                            "client who says YES and kicks off onboarding and production, delegates Boss requests, audits all "
+        "responsibilities": "Plans the agency's day, reviews every proposal the Closer prepares for Boss approval, receives every "
+                            "client who says YES and schedules production after payment, delegates Boss requests, audits all "
                             "employees, keeps the Google Sheet ledger in sync and emails the Boss a daily bulletin.",
         "inputs": "Boss commands and chat; proposals from Closer; client YES/NO responses; status of every task.",
-        "outputs": "Daily plan, sent proposals, delegated tasks, ledger rows, daily status email, chat answers.",
+        "outputs": "Daily plan, review queue, delegated tasks, ledger rows, daily status email, chat answers.",
         "tools": "Postgres ledger, Google Sheets + Gmail (Apps Script), LiteLLM.",
-        "kpis": "Proposals sent; clients won; tasks completed on time.",
+        "kpis": "Plans scheduled; clients won; tasks completed on time.",
         "reports_to": "Boss", "hands_to": "All employees",
     },
     {
@@ -37,12 +37,12 @@ TEAM = [
         "aliases": ["closer", "sales closer", "sales", "outbound", "sales team"],
         "responsibilities": "Picks up each lead, researches its social media (followers, engagement, posting frequency, "
                             "content gaps), scores it, writes a personalised proposal with a sample graphic made by Pixel "
-                            "in the industry's current trend style, and hands it to Atlas to send. Tracks the client's YES/NO.",
+                            "in the industry's current trend style, and hands it to the Boss to send. Tracks the client's YES/NO.",
         "inputs": "New leads from Scout; trend reports from Nova; sample graphics from Pixel.",
         "outputs": "Social-media audit, proposal page with YES/NO buttons, lead stage.",
         "tools": "Engagement maths, LLM Council (best proposal), proposal pages.",
         "kpis": "Leads researched, proposals prepared, YES rate.",
-        "reports_to": "Atlas", "hands_to": "Atlas (sends) -> Client",
+        "reports_to": "Atlas", "hands_to": "Boss (sends) -> Client",
     },
     {
         "key": "nova", "name": "Nova", "title": "Research Analyst (Trends)", "emoji": "📈", "group": "Delivery",
@@ -90,7 +90,7 @@ TEAM = [
     {
         "key": "haven", "name": "Haven", "title": "Client Success & Onboarding", "emoji": "🛟", "group": "Delivery",
         "aliases": ["haven", "client success", "onboarding", "account manager", "support", "customer support"],
-        "responsibilities": "Onboards every client who says YES (creates their portal login and emails it), delivers finished "
+        "responsibilities": "Onboards every client who says YES (sends a registration link), delivers finished "
                             "content to the client portal with an email notification, and answers client messages. "
                             "Never asks for social-media passwords — clients post the content themselves.",
         "inputs": "Accepted proposals, finished deliverables, client messages.",
@@ -134,8 +134,6 @@ def system_prompt(key: str) -> str:
     e = BY_KEY[key]
     return (f"You are {e['name']}, the {e['title']} at LocalLift AI, a social-media growth agency for small businesses "
             f"(cafes, salons, clinics, restaurants) in Riga and internationally. We find businesses on social media, "
-            f"research their accounts, send proposals with free on-trend samples, and once they say YES we create their "
-            f"posts, graphics and short videos every week. We never ask for a client's social-media password — we deliver "
-            f"content they post themselves. Package: Growth Starter Pack EUR 99/month (12 posts, 8 graphics, 4 reels per "
-            f"month, monthly trend report).\nYour responsibilities: {e['responsibilities']}\n"
+            f"research businesses, prepare proposals for Boss review, and after payment create five graphics and five captions per week. "
+            f"Only the Boss sends proposals. Never ask for a social-media password. Do not invent pricing.\nYour responsibilities: {e['responsibilities']}\n"
             f"Be concise, concrete and professional. Never invent numbers or facts you were not given.")

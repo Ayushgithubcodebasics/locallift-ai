@@ -1,12 +1,12 @@
 ---
 name: atlas-kickoff
-description: Start production for the new client: trend report, posts, graphics, reel.
+description: Schedule one caption and one graphic each weekday.
 ---
 
 # kickoff
 
-When: When a client says YES
+When: After payment
 
-Start production for the new client: trend report, posts, graphics, reel.
+Schedule one caption and one graphic each weekday.
 
 Implementation: app/agents.py -> `atlas()`; scheduling: app/engine.py.

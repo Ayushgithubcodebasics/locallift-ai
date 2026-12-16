@@ -70,7 +70,7 @@ def content_stats(db, since):
 
 def kpi_for(db, key, since):
     if key == "atlas":
-        return "Proposals sent", db.query(Proposal).filter(Proposal.sent_at >= since).count()
+        return "Tasks delegated", db.query(Task).filter(Task.assigned_by=="Atlas (PM)",Task.created_at>=since).count()
     if key == "scout":
         return "Leads generated", db.query(SalesLead).filter(SalesLead.created_at >= since).count()
     if key == "closer":

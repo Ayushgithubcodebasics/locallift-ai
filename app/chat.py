@@ -122,11 +122,11 @@ def ans_sales(db):
 def ans_proposals(db):
     s = metrics.sales_stats(db, day_start_utc())
     total = metrics.sales_stats(db, datetime(2000, 1, 1))
-    lines = [f"Proposals sent by the Project Manager: **{s['proposals_sent']} today**, {total['proposals_sent']} in total. "
+    lines = [f"Proposals sent: **{s['proposals_sent']} today**, {total['proposals_sent']} in total. "
              f"Answers: **{total['yes']} YES**, **{total['no']} NO**, {total['waiting']} still waiting."]
-    for p in db.query(Proposal).filter(Proposal.status.in_(["Sent", "Accepted", "Declined"])).order_by(Proposal.id.desc()).limit(10):
+    for p in db.query(Proposal).filter(Proposal.status.in_(["Sent", "Responded", "Accepted", "Declined"])).order_by(Proposal.id.desc()).limit(10):
         l = db.get(SalesLead, p.lead_id)
-        ans = {"Accepted": "YES ✅", "Declined": "NO ❌"}.get(p.status, "waiting")
+        ans = {"Accepted": "YES ✅", "Declined": "NO ❌","Responded":"Responded"}.get(p.status, "waiting")
         lines.append(f"- #{p.id} @{l.handle if l else '?'} — sent {fmt(p.sent_at)} — {ans}"
                      + (f" ({p.response_note[:60]})" if p.response_note else ""))
     return "\n".join(lines)

@@ -13,7 +13,7 @@
   <div class="bg-white rounded-xl shadow-sm p-5">
     <h2 class="font-semibold mb-3">{{ 'Today' if s.period=='daily' else 'Last 7 days' }} — agency summary</h2>
     <div class="grid grid-cols-3 gap-3 text-center">
-      {% for v, t in [(sa.leads,'leads generated'),(sa.proposals_sent,'proposals sent by PM'),(sa.yes ~ ' / ' ~ sa.no,'YES / NO'),
+      {% for v, t in [(sa.leads,'leads generated'),(sa.proposals_sent,'proposals sent'),(sa.yes ~ ' / ' ~ sa.no,'YES / NO'),
                       (ct.post,'posts written'),(ct.graphic,'graphics made'),(ct.video,'videos made'),
                       (ct.trend_reports,'trend reports'),(sa.clients_onboarded,'clients onboarded'),(s.tasks_completed,'tasks completed')] %}
       <div><div class="text-2xl font-bold">{{ v }}</div><div class="text-xs text-slate-500">{{ t }}</div></div>{% endfor %}

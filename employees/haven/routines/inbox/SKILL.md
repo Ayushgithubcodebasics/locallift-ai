@@ -1,12 +1,12 @@
 ---
 name: haven-inbox
-description: Onboard YES clients (portal login), deliver content, answer messages.
+description: Invite accepted clients to register, deliver content, answer messages.
 ---
 
 # inbox
 
 When: Daily + instantly when a client says YES or writes
 
-Onboard YES clients (portal login), deliver content, answer messages.
+Invite accepted clients to register, deliver content, answer messages.
 
 Implementation: app/agents.py -> `haven()`; scheduling: app/engine.py.

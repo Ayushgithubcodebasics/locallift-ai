@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% block title %}Clients{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-1">🤝 Clients</h1>
-<p class="text-slate-500 text-sm mb-4">Every lead who says YES is onboarded by 🛟 Haven with their own portal login. We never take social-media passwords — clients receive content and post it themselves.</p>
+<p class="text-slate-500 text-sm mb-4">Accepted proposals trigger a welcome email with a private registration link. We never take social-media passwords — clients receive content and post it themselves.</p>
 {% if new_pw %}<div class="bg-amber-50 border border-amber-300 rounded-xl p-4 mb-4 text-sm">🔑 Portal login for <b>{{ new_pw.company }}</b> — URL <code>{{ config.PUBLIC_BASE_URL }}/client/login</code> · email <code>{{ new_pw.email }}</code> · password <code>{{ new_pw.password }}</code> <span class="text-slate-500">(shown once — copy it now)</span></div>{% endif %}
+{% include 'roster.html' %}
+<details class="bg-white shadow-sm rounded-xl p-5 mb-5"><summary class="cursor-pointer font-semibold">Edit default package prices</summary>
+<form method="post" action="/boss/rates" class="mt-4">{% include 'rates.html' %}<button class="bg-indigo-700 px-4 py-2 rounded text-white mt-3">Save for new proposals</button></form></details>
 <div class="grid lg:grid-cols-3 gap-6">
   <div class="lg:col-span-2 bg-white rounded-xl shadow-sm overflow-x-auto">
     <table class="w-full text-sm"><thead class="bg-slate-50 text-left"><tr><th class="p-2">Client</th><th class="p-2">Industry</th><th class="p-2">Portal login</th>
@@ -19,12 +22,12 @@
   </div>
   <form method="post" action="/boss/clients/new" class="bg-white rounded-xl shadow-sm p-5 space-y-3 text-sm">
     <h2 class="font-semibold">➕ New client (Boss)</h2>
-    <p class="text-xs text-slate-500">"This is a new client — make something and send it." Creates the portal login and Atlas starts production immediately (trend report, 3 posts, 2 graphics, 1 reel).</p>
+    <p class="text-xs text-slate-500">"This is a new client — make something and send it." Create a portal login. Production starts after checkout.</p>
     <input name="company" required placeholder="Company name" class="w-full border rounded px-3 py-2">
     <input name="email" type="email" required placeholder="Client email (portal login)" class="w-full border rounded px-3 py-2">
     <input name="industry" placeholder="Industry, e.g. coffee shop" class="w-full border rounded px-3 py-2">
     <input name="handle" placeholder="Instagram handle (optional)" class="w-full border rounded px-3 py-2">
-    <button class="w-full bg-indigo-600 text-white rounded py-2 font-semibold">Create client & start production</button>
+    <button class="w-full bg-indigo-600 text-white rounded py-2 font-semibold">Create client login</button>
   </form>
 </div>
 {% endblock %}

@@ -37,7 +37,7 @@ def daily_bulletin(db):
         ["Leads generated (local / intl)", f"{sa['leads']} ({sa['leads_local']}/{sa['leads_intl']})",
          w["sales"]["leads"]],
         ["Leads researched + proposals prepared", sa["researched"], w["sales"]["researched"]],
-        ["Proposals sent by PM", sa["proposals_sent"], w["sales"]["proposals_sent"]],
+        ["Proposals sent", sa["proposals_sent"], w["sales"]["proposals_sent"]],
         ["Client said YES / NO", f"{sa['yes']} / {sa['no']}", f"{w['sales']['yes']} / {w['sales']['no']}"],
         ["Waiting for answer", sa["waiting"], ""],
         ["Clients onboarded (total)", f"{sa['clients_onboarded']} ({sa['clients_total']})", w["sales"]["clients_onboarded"]]])

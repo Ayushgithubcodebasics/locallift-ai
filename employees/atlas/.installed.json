@@ -1,0 +1,45 @@
+{
+  "employee": "atlas",
+  "name": "Atlas",
+  "title": "Project Manager (Chief of Staff)",
+  "template": "markfulton/ai-employees folder convention (ROLE.md, SCHEDULE.md, RELEASES.md, routines/*/SKILL.md)",
+  "installed_at": "2026-12-16T00:10:56+00:00",
+  "agency": "LocalLift AI",
+  "runtime": "locallift-ai worker (app/engine.py)",
+  "reports_to": "Boss",
+  "hands_to": "All employees",
+  "routines": [
+    {
+      "id": "plan",
+      "when": "Every day, first heartbeat",
+      "skill": "routines/plan/SKILL.md"
+    },
+    {
+      "id": "send",
+      "when": "Daily, after Closer",
+      "skill": "routines/send/SKILL.md"
+    },
+    {
+      "id": "kickoff",
+      "when": "After payment",
+      "skill": "routines/kickoff/SKILL.md"
+    },
+    {
+      "id": "daily-email",
+      "when": "Every day after 08:00 Europe/Riga",
+      "skill": "routines/daily-email/SKILL.md"
+    }
+  ],
+  "tools": "Postgres ledger, Google Sheets + Gmail (Apps Script), LiteLLM.",
+  "kpis": "Plans scheduled; clients won; tasks completed on time.",
+  "released_channels": [
+    "email-proposals",
+    "email-boss",
+    "sheet"
+  ],
+  "never": [
+    "ask for or use client social-media passwords",
+    "post on a client's account"
+  ],
+  "ledger": "Google Sheet via Apps Script (APPS_SCRIPT_URL)"
+}

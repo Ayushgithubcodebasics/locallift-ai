@@ -82,7 +82,7 @@ def pdf_export(db, period="daily"):
             pdf.cell(80, 7, _latin(v), border=1, new_x="LMARGIN", new_y="NEXT")
 
     section("Sales", [("Leads generated (local / international)", f"{sa['leads']} ({sa['leads_local']} / {sa['leads_intl']})"),
-                      ("Proposals prepared", sa["researched"]), ("Proposals sent by Project Manager", sa["proposals_sent"]),
+                      ("Proposals prepared", sa["researched"]), ("Proposals sent", sa["proposals_sent"]),
                       ("Client answers YES / NO", f"{sa['yes']} / {sa['no']}"), ("Waiting for answer", sa["waiting"]),
                       ("Clients onboarded", sa["clients_onboarded"])])
     section("Content", [("Posts written", ct["post"]), ("Graphics made", ct["graphic"]), ("Videos made", ct["video"]),

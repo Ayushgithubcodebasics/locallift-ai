@@ -13,7 +13,7 @@
     <div>
       <h1 class="text-4xl md:text-5xl font-extrabold leading-tight">On-trend posts, graphics & reels for your business — made by an AI team, every week.</h1>
       <p class="mt-4 text-indigo-100 text-lg">LocalLift AI is an autonomous social-media agency. Eight AI employees research your industry's trends and create ready-to-post content. You never share your password — you just post.</p>
-      <a href="#contact" class="inline-block mt-6 bg-white text-indigo-700 font-semibold rounded-lg px-6 py-3">Get a free sample — Growth Starter Pack €99/month</a>
+      <a href="#contact" class="inline-block mt-6 bg-white text-indigo-700 font-semibold rounded-lg px-6 py-3">Get a free sample · Studio plans</a>
     </div>
     <div class="bg-white/10 rounded-2xl p-6 text-sm space-y-2">
       {% for e in TEAM %}<div class="flex gap-3"><span class="text-xl">{{ e.emoji }}</span><div><b>{{ e.name }}</b> · {{ e.title }}</div></div>{% endfor %}
@@ -23,11 +23,11 @@
 <section id="how" class="max-w-6xl mx-auto px-5 py-16">
   <h2 class="text-2xl font-bold mb-6">How it works</h2>
   <div class="grid md:grid-cols-5 gap-4 text-sm">
-  {% for icon, t, d in [("🔎","We find you","Our Lead Generator spots businesses on Instagram, locally and abroad."),
-                        ("🤝","We research","Our Closer audits your account: followers, engagement, what's missing."),
+  {% for icon, t, d in [("🔎","We find you","Our Lead Generator finds businesses on Maps and Instagram, locally and abroad."),
+                        ("🤝","We research","We review your business and any available account metrics."),
                         ("📈","We follow trends","Our Research Analyst tracks what's trending in your industry right now."),
                         ("🎁","Free sample","Our designer makes an on-trend graphic for you — sent with the proposal."),
-                        ("✅","You say YES","You get a client portal; posts, graphics and reels arrive every week.")] %}
+                        ("✅","You say YES","Register, choose a plan and receive graphics and captions every weekday.")] %}
   <div class="rounded-xl border p-5"><div class="text-3xl">{{ icon }}</div><h3 class="font-semibold mt-2">{{ t }}</h3><p class="text-slate-600 mt-1">{{ d }}</p></div>
   {% endfor %}</div>
 </section>
@@ -37,7 +37,7 @@
 </div></section>{% endif %}
 <section id="contact" class="max-w-3xl mx-auto px-5 py-16">
   <h2 class="text-2xl font-bold">Get your free sample</h2>
-  <p class="text-slate-600 text-sm mb-4">Tell us about your business — our Closer will audit your Instagram and send you a proposal with a free on-trend design.</p>
+  <p class="text-slate-600 text-sm mb-4">Tell us about your business — our team will review your business and prepare a proposal with a free on-trend design.</p>
   {% if sent %}<div class="bg-green-50 text-green-800 p-4 rounded mb-4">✅ Thanks! Our team is researching your account — your proposal will arrive by email.</div>{% endif %}
   <form method="post" action="/contact" class="grid gap-3">
     <div class="grid sm:grid-cols-2 gap-3"><input name="name" required placeholder="Your name" class="border rounded-lg px-3 py-2">

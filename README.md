@@ -1,88 +1,31 @@
-# 🚀 LocalLift AI — an Autonomous AI Agency
+# LocalLift AI
 
-LocalLift AI is a social-media growth agency run by **8 autonomous AI employees**:
-- **Sales:** the Lead Generator finds local and international Instagram business accounts. The Closer researches each account and writes a proposal with a free on-trend sample. The Project Manager sends it, and the business answers **YES / NO** on its proposal page.
-- **After a YES:** the client is onboarded with their **own portal login**. The delivery team (Research Analyst, Content Writer, Graphic Designer, Video Creator) produces posts, graphics and reels, and Client Success delivers them.
-- **The Boss / admin** sees everything (leads, proposals sent, YES/NO, graphics and videos made) and can command the team from the **Command Center**.
-- **We never take a client's social-media password.** Clients receive ready-to-post content.
+A course project for a social media agency with eight AI roles. Scout finds prospects. Nova researches their business, Pixel designs the graphic and Quill drafts the sample caption. Closer prepares the proposal. The Boss reviews and sends it. Atlas schedules paid work, Haven supports clients and Reel creates optional video samples.
 
-| # | Employee | Team | Role | KPI |
-|---|---|---|---|---|
-| 1 | 🧭 Atlas | Management | Project Manager: plans, sends proposals, receives YES clients, daily email | proposals sent |
-| 2 | 🔎 Scout | Sales | Lead Generator: Instagram accounts (local + international) → leads | leads / day |
-| 3 | 🤝 Closer | Sales | Sales Closer: social-media research, proposal with sample, tracks YES/NO | proposals prepared |
-| 4 | 📈 Nova | Delivery | Research Analyst: industry trend reports | trend reports |
-| 5 | ✍️ Quill | Delivery | Content Writer: captions / posts | posts written |
-| 6 | 🎨 Pixel | Delivery | Graphic Designer: 1080×1080 graphics | graphics made |
-| 7 | 🎬 Reel | Delivery | Video Creator: animated reels + scripts | videos made |
-| 8 | 🛟 Haven | Delivery | Client Success: onboarding, portal logins, delivery, messages | clients onboarded |
+## Rehearse locally
 
-The full plan, the requirement mapping and the workflow diagram are in `docs/AGENCY_PLAN.md`.
+Use Python 3.11 in the project directory. Install the requirements inside a virtual environment.
 
-**Logins:**
-- Admin: `/login`
-- Client portal: `/client/login` (credentials are emailed by Haven, or created on the Boss → Clients page)
-- Proposal pages: `/p/<token>`
-
-## Architecture
-
-```
-GitHub Actions (every 10 min) ──► Render web service (FastAPI)
-                                   ├─ Boss Command Center (login, assign, board, reports, chat, employees)
-                                   ├─ Public site + contact form + blog
-                                   ├─ Engine: Atlas daily plan → employees pick up tasks → status updates
-                                   ├─ LiteLLM router → Gemini / OpenRouter free / (Groq) / (OpenJarvis)
-                                   ├─ LLM Council (karpathy/llm-council port) for client-facing text
-                                   ├─ Apify REST → Google Maps leads
-                                   └─ Telegram Bot API → channel posts
-Neon Postgres  ◄── single source of truth (tasks, leads, posts, tickets, chat history)
-Apps Script web app ◄── Google Sheet ledger mirror + Gmail daily email + customer replies
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python demo.py
 ```
 
-Google Sheet tabs: **Ledger** (every task) and **Leads** (every lead, its stage and the client's YES/NO). Ledger columns: `Task ID | Timestamp | Assigned By | Agent Name | Task Description | Priority | Status | Output / Result Link | Completion Time`.
+Open [the local inbox](http://127.0.0.1:8765/demo). The rehearsal uses fixture research, two fictional bakeries, a private temporary SQLite database, simulated email and demo payments. It grants local Boss access for the walkthrough. Never deploy demo.py. Restarting clears the rehearsal. Browser styling loads from Tailwind CDN.
 
-## Deploy (all free tiers)
+## Run the application
 
-### 1. Google Sheet and email bridge
-1. Open your Google Sheet, then go to **Extensions → Apps Script**.
-2. Delete the existing code and paste in `apps_script/Code.gs`.
-3. Change `SECRET` to a long random string and click **Save**.
-4. Select `testSetup` and click **Run**. Allow the permissions it asks for; you'll get a test email.
-5. Click **Deploy → New deployment**, choose the type **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**.
-6. Copy the `/exec` URL.
+Set SECRET_KEY, BOSS_USERNAME, BOSS_PASSWORD, BOSS_EMAIL, PUBLIC_BASE_URL and CRON_SECRET in your environment. Use a strong random secret for each purpose. Use DATABASE_URL for PostgreSQL or omit it for local SQLite. The app creates missing tables on startup. Configure GEMINI_API_KEY or OPENROUTER_API_KEY and compatible LLM_MODELS, COUNCIL_MODELS and CHAIRMAN_MODEL. Configure APIFY_TOKEN and LEAD_SOURCE (maps or instagram). Use Europe/Riga for TZ.
 
-### 2. Render
-1. Go to **New → Web Service** and connect this GitHub repo.
-2. Set Runtime to **Python 3**, Build to `pip install -r requirements.txt`, Start to `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and Instance type to **Free**.
-3. Add the environment variables from `.env.example`. At minimum: `DATABASE_URL`, `SECRET_KEY`, `CRON_SECRET`, `BOSS_USERNAME`, `BOSS_PASSWORD`, `PUBLIC_BASE_URL`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, `BOSS_EMAIL`, `SHEET_URL`, and `PYTHON_VERSION=3.11.9`.
-4. Deploy, then open `https://<your-app>.onrender.com`.
+Run `uvicorn app.main:app --port 8000`. Render uses `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Run a single application worker. The background loop and GitHub heartbeat share a process lock. Set APP_URL and CRON_SECRET in GitHub Actions for the heartbeat. The hosted application uses /login and /client/login. Keep all passwords and credentials outside source control.
 
-### 3. Heartbeat (makes the agency run 24/7)
-1. In the GitHub repo, go to **Settings → Secrets and variables → Actions → New repository secret**.
-2. Add `APP_URL` (your Render URL, with no trailing slash) and `CRON_SECRET` (the same value as on Render).
-3. Go to **Actions**, enable workflows, open **Agency heartbeat** and click **Run workflow** once.
+## Email and ledger
 
-### 4. Check that everything works
-1. Log in at `/login` and go to **System**.
-2. Use **Test every LLM model** and **Test Google Sheet**.
-3. Click **Run one agent heartbeat now**, then watch the **Live Task Board**.
-4. Click **Send the daily email now** to get the first email.
+Use apps_script/Code.gs for new installations. Set SECRET and SHEET_ID in Apps Script project properties, deploy as the mailbox owner and set APPS_SCRIPT_URL, APPS_SCRIPT_SECRET and SHEET_URL on Render. Match BOSS_EMAIL to the sending account. Rotate previously exposed secrets before using real client data.
 
-## Free-tier notes
-- The Render free tier sleeps after ~15 minutes idle. The GitHub heartbeat wakes it every 10 minutes, and all data lives in Neon, so nothing is lost.
-- If a model's free quota runs out, LiteLLM falls back to the next model. If all models fail, the task is marked **Blocked** with the reason, and that reason shows on the board, in the Sheet, in the email and in chat.
-- Closer never sends cold email (GDPR). It only writes drafts for the Boss to approve.
-- If the `litellm` package ever fails to install or uses too much memory, set `USE_LITELLM=0`. The same router then calls the OpenAI-compatible endpoints directly.
+Keep PROPOSAL_MODE=demo for grading. The Boss sees the intended client address and actual destination. Demo proposal and welcome messages go to the Boss inbox. Only the Boss can dispatch a proposal. A successful mail-service response indicates submission, not proof of receipt. Record replies manually from the inbox. The application does not read Gmail. Keep the demo payment option isolated from real commerce.
 
-## Optional: OpenJarvis
-OpenJarvis (Stanford, local-first) can be installed on any VM and started with `jarvis serve --port 8000`, which exposes an OpenAI-compatible API. Set `JARVIS_BASE_URL=http://<vm>:8000/v1` and Lens will use it first for insights.
+## Verification
 
-## Local run
-```bash
-pip install -r requirements.txt
-python scripts/hire_employees.py      # regenerates employees/*/.installed.json
-uvicorn app.main:app --reload         # uses SQLite if DATABASE_URL is not set
-```
-
-## Test login (for the lecturer)
-The credentials are set by the `BOSS_USERNAME` / `BOSS_PASSWORD` environment variables on Render.
+Run `python -m pip install httpx` followed by `python test_workflow.py`. This offline suite substitutes mail, model and sheet calls. It checks access controls, PDF generation, email failure, decision handling, one-time registration, package pricing, payment states, scheduling, account separation and expiry. See [the course walkthrough](docs/AGENCY_PLAN.md).

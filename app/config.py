@@ -1,5 +1,6 @@
 """All settings come from environment variables (Render -> Environment). Never commit keys."""
 import os
+import secrets
 
 
 def env(key: str, default: str = "") -> str:
@@ -8,10 +9,10 @@ def env(key: str, default: str = "") -> str:
 
 # --- Core ---
 DATABASE_URL = env("DATABASE_URL", "sqlite:///./locallift.db")
-SECRET_KEY = env("SECRET_KEY", "dev-only-change-me")
+SECRET_KEY = env("SECRET_KEY") or secrets.token_urlsafe(32)
 BOSS_USERNAME = env("BOSS_USERNAME", "boss")
-BOSS_PASSWORD = env("BOSS_PASSWORD", "locallift2026")
-CRON_SECRET = env("CRON_SECRET", "dev-cron")
+BOSS_PASSWORD = env("BOSS_PASSWORD") or secrets.token_urlsafe(32)
+CRON_SECRET = env("CRON_SECRET")
 TIMEZONE = env("TIMEZONE", "Europe/Riga")
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 AGENCY_NAME = env("AGENCY_NAME", "LocalLift AI")
@@ -21,7 +22,7 @@ TASKS_PER_TICK = int(env("TASKS_PER_TICK", "3"))
 
 # --- Google Sheet + Email (Apps Script web app) ---
 APPS_SCRIPT_URL = env("APPS_SCRIPT_URL")
-APPS_SCRIPT_SECRET = env("APPS_SCRIPT_SECRET", "change-me")
+APPS_SCRIPT_SECRET = env("APPS_SCRIPT_SECRET")
 BOSS_EMAIL = env("BOSS_EMAIL")
 SHEET_URL = env("SHEET_URL")
 

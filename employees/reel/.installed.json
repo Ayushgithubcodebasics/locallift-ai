@@ -1,0 +1,26 @@
+{
+  "employee": "reel",
+  "name": "Reel",
+  "title": "Video Creator",
+  "template": "markfulton/ai-employees folder convention (ROLE.md, SCHEDULE.md, RELEASES.md, routines/*/SKILL.md)",
+  "installed_at": "2026-12-16T00:10:56+00:00",
+  "agency": "LocalLift AI",
+  "runtime": "locallift-ai worker (app/engine.py)",
+  "reports_to": "Atlas",
+  "hands_to": "Haven (delivery)",
+  "routines": [
+    {
+      "id": "reels",
+      "when": "On request + samples for prospects",
+      "skill": "routines/reels/SKILL.md"
+    }
+  ],
+  "tools": "LiteLLM storyboard -> animated reel player.",
+  "kpis": "Videos made.",
+  "released_channels": [],
+  "never": [
+    "ask for or use client social-media passwords",
+    "post on a client's account"
+  ],
+  "ledger": "Google Sheet via Apps Script (APPS_SCRIPT_URL)"
+}

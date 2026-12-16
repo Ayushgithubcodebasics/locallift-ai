@@ -6,13 +6,13 @@
   <div class="max-w-4xl mx-auto px-5 py-10">
     <div class="text-sm opacity-80">🚀 {{ config.AGENCY_NAME }} · personal proposal</div>
     <h1 class="text-3xl md:text-4xl font-extrabold mt-2">{{ p.title }}</h1>
-    {% if lead %}<p class="mt-2 opacity-90">Prepared for <b>{{ lead.company }}</b> (@{{ lead.handle }})</p>{% endif %}
+    {% if lead %}<p class="mt-2 opacity-90">Prepared for <b>{{ lead.company }}</b> </p>{% endif %}
   </div>
 </header>
 <main class="max-w-4xl mx-auto px-5 py-8 space-y-6">
   {% if p.status in ('Accepted','Declined') %}
   <div class="rounded-xl p-5 {{ 'bg-green-50 text-green-800' if p.status=='Accepted' else 'bg-slate-100' }}">
-    {% if p.status=='Accepted' %}🎉 <b>Thank you — you said YES!</b> Our Client Success team is creating your portal login now; check your email in a minute.
+    {% if p.status=='Accepted' %}🎉 <b>Thank you — you said YES!</b> Check your email for a registration link. Contact us if it does not arrive.
     {% else %}Thanks for letting us know. If anything changes, just reply to our email.{% endif %}
   </div>{% endif %}
   <section class="bg-white rounded-xl shadow-sm p-6">
@@ -20,7 +20,7 @@
     <div class="whitespace-pre-line">{{ p.body }}</div>
   </section>
   {% if audit %}<section class="bg-white rounded-xl shadow-sm p-6">
-    <h2 class="font-bold text-lg mb-2">What we noticed on your Instagram</h2>
+    <h2 class="font-bold text-lg mb-2">Business research</h2>
     <p class="mb-3">{{ audit.summary }}</p>
     <div class="grid md:grid-cols-3 gap-4 text-sm">
       {% for t, key in [("✅ What works","strengths"),("⚠️ What's missing","gaps"),("🚀 What we'll do","opportunities")] %}
@@ -31,16 +31,19 @@
     <h2 class="font-bold text-lg mb-3">🎁 Free samples we made for you (based on what's trending in your industry)</h2>
     <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
     {% for d in samples %}<a href="/content/{{ d.id }}" target="_blank" class="block border rounded-lg p-2 hover:ring-2 ring-indigo-200">
-      {% if d.kind=='graphic' %}<img src="/g/{{ d.id }}.svg" class="w-full rounded">{% else %}<div class="h-40 flex items-center justify-center text-5xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
+      {% if d.kind=='graphic' %}<img src="/art/{{ d.id }}.png" class="w-full rounded">{% else %}<div class="h-40 flex items-center justify-center text-5xl bg-slate-50 rounded">{{ '🎬' if d.kind=='video' else '✍️' }}</div>{% endif %}
       <div class="text-sm mt-1">{{ d.title }}</div></a>{% endfor %}
     </div>
   </section>{% endif %}
   <section class="bg-white rounded-xl shadow-sm p-6">
-    <h2 class="font-bold text-lg">{{ p.package }} — {{ p.price }}</h2>
-    <ul class="list-disc ml-5 mt-2 text-sm"><li>12 ready-to-post captions / month</li><li>8 on-trend graphics / month</li><li>4 short videos (Reels/TikTok) / month</li>
-      <li>Monthly trend report for your industry</li><li>Your own client portal to approve content</li><li>🔒 We never need your social-media password — you post, we create</li><li>Cancel anytime</li></ul>
+    {% if o or not p.sent_at %}<h2 class="font-bold text-lg">Studio · five graphics and five captions per week</h2>
+    <p>One pair every weekday after activation. Review and request changes in your portal. We never need social-media passwords.</p>
+    <div class="grid sm:grid-cols-4 gap-2 my-3">{% for m,cents in rates.items() %}<div class="bg-indigo-50 rounded p-3">{{m}} month{{'s' if m!=1}}<br><b>€{{'%.2f'|format(cents/100)}} total</b></div>{% endfor %}</div>
+    {% if o %}<p class="whitespace-pre-line mb-4">{{o.caption}}</p>{% endif %}
+    <a class="text-indigo-700 font-semibold underline" href="/proposal/{{p.token}}.pdf">Download proposal PDF</a>
+    {% else %}{{p.package}} · {{p.price}} · Original offer. Contact us to confirm current terms before registering.{% endif %}
   </section>
-  {% if p.status not in ('Accepted','Declined') %}
+  {% if p.status in ('Sent','Responded') %}
   <form method="post" action="/p/{{ p.token }}/respond" class="bg-white rounded-xl shadow-sm p-6">
     <h2 class="font-bold text-lg mb-2">Would you like to start?</h2>
     <textarea name="note" rows="2" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Optional message (questions, preferred start date…)"></textarea>

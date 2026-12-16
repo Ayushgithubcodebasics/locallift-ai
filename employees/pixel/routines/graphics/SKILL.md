@@ -5,7 +5,7 @@ description: On-trend 1080x1080 graphics (SVG).
 
 # graphics
 
-When: Daily per active client + one sample per proposal
+When: Weekdays per paid client + one sample per proposal
 
 On-trend 1080x1080 graphics (SVG).
 

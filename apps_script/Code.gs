@@ -1,21 +1,23 @@
 /**
  * LocalLift AI — Google Sheet ledger ("Ledger" + "Leads" tabs) + Gmail bridge.
- * Paste into Apps Script, set SECRET and SHEET_ID, Save, then Deploy -> Manage deployments -> Edit (pencil)
+ * Paste into Apps Script, set SECRET and SHEET_ID in Script Properties, Save, then Deploy -> Manage deployments -> Edit (pencil)
  * -> Version: "New version" -> Deploy. (Keeps the same /exec URL.)
  */
-const SECRET = 'locallift-bridge-8274-riga';
-const SHEET_ID = '1S_-N8PsKhGxLrD281rRX3TMpkYHkd7O_7yOy7ly95C8';
+const SECRET = PropertiesService.getScriptProperties().getProperty('SECRET');
+const SHEET_ID = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
 const HEADERS = ['Task ID','Timestamp','Assigned By','Agent Name','Task Description','Priority','Status','Output / Result Link','Completion Time'];
 
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    if (d.secret !== SECRET) return out({ok:false, error:'bad secret'});
+    if (!SECRET || d.secret !== SECRET) return out({ok:false, error:'bad secret'});
     if (d.action === 'ping') { getSheet('Ledger', HEADERS); return out({ok:true}); }
     if (d.action === 'upsert') return out(upsert(d.row));
     if (d.action === 'lead_upsert') return out(leadUpsert(d.headers, d.values));
     if (d.action === 'email') {
-      MailApp.sendEmail({to:d.to, subject:d.subject, htmlBody:d.html, name:d.name || 'LocalLift AI'});
+      const message = {to:d.to, subject:d.subject, htmlBody:d.html, name:d.name || 'LocalLift AI'};
+      if (d.pdf) message.attachments = [Utilities.newBlob(Utilities.base64Decode(d.pdf), 'application/pdf', 'LocalLift-Proposal.pdf')];
+      MailApp.sendEmail(message);
       return out({ok:true});
     }
     return out({ok:false, error:'unknown action'});
